@@ -465,6 +465,9 @@ async function test(browser, url, touch = false) {
       if (process.env.MESEN_SAVE) {
         const native = fs.readFileSync(process.env.MESEN_SAVE);
         await page.locator('#help').click();
+        if (!(await page.locator('#save-choose').isVisible())) {
+          await page.locator('#save-tools summary').click();
+        }
         await upload(native);
         await page.locator('#save-restore').click();
         await state(0);
