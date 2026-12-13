@@ -391,7 +391,7 @@ summary {cursor:pointer;color:var(--mint)}
 }
 /* Keep room for the live keyboard legend where portrait height allows. */
 @media (min-width:340px) and (max-width:600px) and (min-height:calc(120vw + 356px)) {
-  main {gap:16px}
+  main {gap:16px;padding-block:6px}
   .shortcuts {
     width:min(96vw,445px);display:grid;grid-template-columns:repeat(3,1fr);
     row-gap:7px;column-gap:0;

@@ -253,8 +253,17 @@ async function test(browser, url, touch = false) {
     await state(0);
     await layout();
     if (touch) {
-      await page.setViewportSize({ width: 320, height: 480 });
-      await layout();
+      // Check the shortest supported layout and the point at which the
+      // keyboard legend first fits below the controller on tall phones.
+      for (const [width, height] of [
+        [320, 480],
+        [340, 764],
+        [534, 997],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await layout();
+        if (width >= 340) assert.ok(await page.locator('.shortcuts').isVisible());
+      }
       await page.setViewportSize({ width: 390, height: 844 });
       await layout();
       assert.ok(await page.locator('.shortcuts').isVisible(), 'Show the key guide on tall phones');
