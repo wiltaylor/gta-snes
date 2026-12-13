@@ -1,0 +1,11 @@
+/build/
+__pycache__/
+*.pyc
+*.srm
+*.mss
+*.sav
+/node_modules/
+.venv/
+.DS_Store
+
+.ruff_cache/

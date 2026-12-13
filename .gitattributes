@@ -1,0 +1,2 @@
+# The ROM starts with padding that Git can mistake for text.
+*.sfc binary

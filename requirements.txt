@@ -1,0 +1,2 @@
+# The cartridge includes rasterized pixel art. Match the release renderer.
+Pillow==12.3.0

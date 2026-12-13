@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090f20">
+  <title>Hotwire Bay • Play SNES</title>
+  <meta name="description" content="Drive nine districts, shake the patrols and keep Low Tide FM on the air. Play an original SNES cartridge in your browser or download the ROM.">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="hotwire-bay.sfc" as="fetch" crossorigin>
+  <script type="module" src="player.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-pad" viewBox="0 0 24 24"><path d="M7 5h10q3 0 4 5l1 7q0 4-4 2l-3-3H9l-3 3q-4 2-4-2l1-7q1-5 4-5Z"/><path d="M6 10.5h5M8.5 8v5"/><circle cx="15" cy="11" r=".65"/><circle cx="18" cy="9" r=".65"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zM14 4h5v16h-5z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3v18l15-9z"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 4v6h6m-6 0a9 9 0 1 1 1 8"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13 0 6 6m0-6-6 6"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M7 21h10M6 9h12M6 13h12"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 5 22 18H2Z" fill="currentColor" stroke="none"/></symbol>
+  </svg>
+  <header>
+    <h1><img src="assets/masthead.svg" alt="Hotwire Bay" width="222" height="21"></h1>
+    <nav aria-label="Game resources">
+      <button id="help" aria-haspopup="dialog" aria-label="Controls"><svg><use href="#i-pad"/></svg><span>Controls</span></button>
+      <a class="download" href="hotwire-bay.sfc" download="hotwire-bay.sfc" aria-label="Download ROM"><svg><use href="#i-download"/></svg><span>Download ROM</span></a>
+    </nav>
+  </header>
+  <main>
+    <section id="player" aria-label="SNES emulator">
+      <div class="machine">
+        <div class="screen">
+          <canvas width="256" height="224" tabindex="0" aria-label="Hotwire Bay game screen. Press Enter to start, arrows to move. Use Controls for the full list."></canvas>
+          <div id="status" role="status">Loading cartridge…</div>
+          <button id="resume" hidden><svg><use href="#i-play"/></svg>Resume</button>
+        </div>
+        <div class="toolbar" role="group" aria-label="Emulator controls">
+          <button id="pause" aria-label="Pause emulator" title="Pause emulator (P)"><svg><use href="#i-pause"/></svg></button>
+          <button id="reset" aria-label="Reset console" title="Reset console" aria-haspopup="dialog"><svg><use href="#i-reset"/></svg></button>
+          <i class="separator"></i>
+          <button id="mute" aria-label="Mute" title="Mute"><svg><use href="#i-audio"/></svg></button>
+          <input id="volume" aria-label="Volume" type="range" min="0" max="100" value="65">
+          <span class="cartridge" title="Hotwire Bay.sfc · LakeSnes">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="4" r="3.5" fill="var(--x)"/><circle cx="4" cy="10" r="3.5" fill="var(--y)"/>
+              <circle cx="16" cy="10" r="3.5" fill="var(--a)"/><circle cx="10" cy="16" r="3.5" fill="var(--b)"/>
+            </svg>
+            SNES<span> ROM</span>
+          </span>
+          <button id="crt" aria-pressed="false" title="Toggle scanlines" aria-label="CRT scanlines"><svg><use href="#i-tv"/></svg><span>CRT</span></button>
+          <i class="separator"></i>
+          <button id="expand" aria-label="Fullscreen" title="Fullscreen (F)"><svg><use href="#i-expand"/></svg></button>
+        </div>
+      </div>
+      <div class="controller" role="group" aria-label="SNES controller">
+        <div class="grip left">
+          <button class="shoulder" data-key="l" aria-label="L, change radio" title="Change radio (Q)">L</button>
+          <div id="stick" role="group" aria-label="Directional pad">
+            <span class="arm horizontal"></span><span class="arm vertical"></span>
+            <button data-dir="up" aria-label="Up"><svg><use href="#i-arrow"/></svg></button>
+            <button data-dir="left" aria-label="Left"><svg><use href="#i-arrow"/></svg></button>
+            <button data-dir="right" aria-label="Right"><svg><use href="#i-arrow"/></svg></button>
+            <button data-dir="down" aria-label="Down"><svg><use href="#i-arrow"/></svg></button>
+          </div>
+          <button class="system" data-key="select" title="City map (Shift)">Select</button>
+        </div>
+        <div class="grip right">
+          <button class="shoulder" data-key="r" aria-label="R, next weapon" title="Next weapon (W)">R</button>
+          <div class="buttons">
+            <button data-key="x" aria-label="X, take or exit car" title="Exit or take car (S)">X</button>
+            <button data-key="y" aria-label="Y, fire" title="Fire or use pulse (A)">Y</button>
+            <button data-key="a" aria-label="A, boost or confirm" title="Boost or confirm (X)">A</button>
+            <button data-key="b" aria-label="B, brake, aim or back" title="Brake, aim on foot or go back (Z)">B</button>
+          </div>
+          <button class="system" data-key="start" title="Start or pause (Enter)">Start</button>
+        </div>
+      </div>
+    </section>
+    <div class="shortcuts" role="group" aria-label="Keyboard to SNES button mappings">
+      <div><span><kbd data-hint="start">Enter</kbd><b data-hint="start">Start</b></span>Start / pause</div>
+      <div class="move">
+        <span>
+          <kbd data-hint="left">←</kbd><kbd data-hint="up">↑</kbd><kbd data-hint="down">↓</kbd><kbd data-hint="right">→</kbd>
+          <b aria-label="D-pad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6Z"/></svg></b>
+        </span>Move
+      </div>
+      <div><span><kbd data-hint="y">A</kbd><b class="face" data-hint="y">Y</b></span>Fire / pulse</div>
+      <div><span><kbd data-hint="x">S</kbd><b class="face" data-hint="x">X</b></span>Exit / take car</div>
+      <div><span><kbd data-hint="b">Z</kbd><b class="face" data-hint="b">B</b></span>Brake / aim</div>
+      <div><span><kbd data-hint="a">X</kbd><b class="face" data-hint="a">A</b></span>Boost</div>
+      <div><span><kbd data-hint="l">Q</kbd><b data-hint="l">L</b></span>Radio</div>
+      <div><span><kbd data-hint="r">W</kbd><b data-hint="r">R</b></span>Weapon</div>
+      <div><span><kbd data-hint="select">Shift</kbd><b data-hint="select">Select</b></span>Map</div>
+    </div>
+  </main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-title">
+      <h2 id="guide-title">Controls</h2>
+      <button class="close" aria-label="Close controls"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <p class="lead">Use the SNES buttons on the page or press Enter to start. Click and drag the D-pad to steer.</p>
+    <table>
+      <thead><tr><th>Action</th><th>Keyboard</th><th>SNES</th></tr></thead>
+      <tbody>
+        <tr><td>Drive or walk</td><td>Arrows</td><td>D-pad</td></tr>
+        <tr><td>Boost or sprint</td><td>X</td><td>A</td></tr>
+        <tr><td>Brake or aim on foot</td><td>Z</td><td>B</td></tr>
+        <tr><td>Exit or take car</td><td>S</td><td>X</td></tr>
+        <tr><td>Fire or use pulse</td><td>A</td><td>Y</td></tr>
+        <tr><td>Next weapon</td><td>W</td><td>R</td></tr>
+        <tr><td>Start or pause</td><td>Enter</td><td>Start</td></tr>
+        <tr><td>City map</td><td>Shift</td><td>Select</td></tr>
+        <tr><td>Change radio</td><td>Q</td><td>L</td></tr>
+        <tr><td>Confirm or back</td><td>X / Z</td><td>A / B</td></tr>
+      </tbody>
+    </table>
+    <p>Press X on the controller (S on the keyboard) to get out. Walk up to a car and press again when the mint arrows mark it. You can also hold the button while approaching.</p>
+    <p>Press R on the controller (W on the keyboard) to cycle through the handgun, SMG, assault rifle, rocket launcher and shock pulse. You start with the handgun on foot. In a car, press R once to switch from the pulse to the handgun.</p>
+    <p>Shots go straight in the direction you face when you fire. Hold B (Z on the keyboard) and use the D-pad or arrows to turn in place on foot. The pulse hits all around you. If an officer grabs the door, drive away before the bar fills.</p>
+    <p>Follow the mint arrow in Story. In Free Ride, open the map, move to a crossing, then press X on the keyboard or A on your controller to set a route. Drive over a + to repair, then hold the brake to shop. Pause in Free Ride and choose Side Jobs for racing, wrecks or a five-star chase.</p>
+    <p><a id="street-guide" href="assets/streets.png" target="_blank" rel="noopener">Open the garage and mixtape map ↗</a></p>
+    <p id="save-note">Story checkpoints and best scores save in this browser. Free Ride keeps your story checkpoint intact.</p>
+    <details id="save-tools">
+      <summary>Transfer a save</summary>
+      <p>Move your story and side job records between this browser and an SNES emulator with an 8 KiB .srm file. Files stay on your device.</p>
+      <div class="file-tools">
+        <button id="save-export" disabled>Download save</button>
+        <button id="save-choose" disabled>Choose file</button>
+        <input id="save-file" type="file" accept=".srm,.sav" hidden>
+      </div>
+      <p id="save-feedback" role="status"></p>
+      <div class="file-tools" id="save-confirm" hidden>
+        <button id="save-restore">Load and restart</button>
+        <button id="save-cancel">Cancel</button>
+      </div>
+    </details>
+    <details>
+      <summary>Cartridge &amp; credits</summary>
+      <p>Hotwire Bay is an original 16-bit game. Download the 4 MiB cartridge to play it in an SNES emulator.</p>
+      <p>Powered by <a href="https://github.com/dinkc64/LakeSnes" target="_blank" rel="noopener">LakeSnes</a> under the <a href="vendor/LakeSnes-LICENSE.txt">MIT license</a>. Fonts include <a href="vendor/barlow-OFL.txt">Barlow</a> and <a href="vendor/space-mono-OFL.txt">Space Mono</a>.</p>
+    </details>
+  </dialog>
+  <dialog id="confirm-reset" aria-labelledby="reset-title">
+    <h2 id="reset-title">Reset console?</h2>
+    <p>You’ll return to the title screen. Your latest story checkpoint will stay saved.</p>
+    <div class="actions">
+      <button class="close">Cancel</button>
+      <button id="reboot" class="download">Reset console</button>
+    </div>
+  </dialog>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('status').textContent = 'Run “just run” in the project folder, then open the address printed in the terminal.';
+    }
+  </script>
+  <noscript>Enable JavaScript to play here, or download the ROM and open it in an SNES emulator.</noscript>
+</body>
+</html>

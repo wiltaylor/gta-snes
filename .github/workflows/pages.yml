@@ -1,0 +1,60 @@
+name: Hotwire Bay
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the SNES build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cc65 python3-venv
+          /usr/bin/python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+      - name: Build cartridge
+        run: |
+          .venv/bin/python tools/build.py
+          .venv/bin/python art/website.py
+      - name: Check roads and play through the campaign
+        run: |
+          .venv/bin/python tests/cartridge.py
+          node tests/smoke.mjs
+          node tests/streets.mjs
+          node tests/combat.mjs
+          node tests/garage.mjs
+          node tests/campaign.mjs
+          node tests/challenges.mjs
+      - name: Package static site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: web
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Publish Hotwire Bay
+        id: publish
+        uses: actions/deploy-pages@v4
