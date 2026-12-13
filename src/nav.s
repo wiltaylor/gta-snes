@@ -3,6 +3,11 @@
 ; the intersection first unless the driver is already on the correct road.
 .a16
 .proc navigate
+    lda hideGuide
+    beq :+
+    stz routeGoal
+    rts
+:
     lda goal
     bne selected
     lda pin

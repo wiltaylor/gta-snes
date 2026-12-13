@@ -8,7 +8,7 @@ from struct import unpack_from
 
 sys.path.insert(0, "art")
 from city import GARAGES, SOLID, STEP, TAPES, W, network, node
-from story import SIDE_JOBS, STORY
+from story import CALL, PHONES, SIDE_JOBS, STORY
 
 rom = Path("web/hotwire-bay.sfc").read_bytes()
 assert len(rom) == 4 * 1024 * 1024
@@ -26,6 +26,7 @@ assert rom[0x50000:0x5F000] == Path("build/rook.chr").read_bytes()
 tasks = [task for chapter in STORY for task in chapter[4]]
 assert len(tasks) == 25
 tasks.extend(task for job in SIDE_JOBS for _, task in job)
+tasks.append(CALL)
 scenes = Path("build/scenes.chr").read_bytes()
 assert 0x8000 + len(tasks) * 512 == len(scenes) <= 65536
 assert rom[0xB0000 : 0xB0000 + len(scenes)] == scenes
@@ -43,15 +44,18 @@ lots, graph, bridges = network()
 nodes = {i for i, v in enumerate(graph) if v}
 routes = rom[0x100000:0x200000]
 wanted = {node(*point) for task in tasks for point in (task.at, task.escape) if point}
-assert wanted | {node(*loc) for loc in GARAGES + TAPES} <= nodes
+assert wanted | {node(*loc) for loc in GARAGES + TAPES + PHONES} <= nodes
+assert len(set(PHONES)) == 8 and set(PHONES).isdisjoint(GARAGES + TAPES)
+for x, y in PHONES:
+    assert not terrain[(y * 32 + 4) * W + x * 32 + 4] & SOLID
 # Tagged characters and objects must be reachable on the sidewalk. The
 # doors along the face of the building use a different horizontal offset.
 for i, task in enumerate(tasks):
-    if not task.at:
+    if not task.at and task != CALL:
         continue
     assert any(scenes[i * 512 : i * 512 + 256]), task
     assert any(scenes[0x8000 + i * 512 : 0x8100 + i * 512]), task
-    if task.action in ("CHASE", "STEAL"):
+    if task.action in ("CHASE", "STEAL", "CALL"):
         continue
     x = task.at[0] * 256 + (56 if task.door else 36)
     y = task.at[1] * 256 + 36

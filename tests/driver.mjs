@@ -27,8 +27,8 @@ export function driver(read) {
   };
 }
 
-const [DISABLE, FOOT, PICKUP, EVADE, SMASH, STEAL, PARK, SURVIVE, DROP, HIT, CHASE] = [
-  2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22,
+const [DISABLE, FOOT, PICKUP, EVADE, SMASH, STEAL, PARK, SURVIVE, DROP, HIT, CHASE, CALL] = [
+  2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24,
 ];
 
 function steer(dx, dy) {
@@ -61,6 +61,7 @@ export function missionDriver(read) {
     const pulse = read('weapon') ? (tap ? keys.r : 0) : !read('reload') ? keys.y : 0;
     const local = read('nearNode') === goal && r < 64;
     const tape = job === HIT && phase === 2 && read('stepCount');
+    if (job === CALL && d < 49) return !read('speed') && tap ? keys.a : keys.b;
     if (job === CHASE && read('stepCount')) {
       if (phase === 2) return keys.b;
       if (walking) return keys.x | steer(dx, dy);

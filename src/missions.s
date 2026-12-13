@@ -135,6 +135,8 @@ sceneClear:
     beq done
     jsr focusDistance
     lda job
+    cmp #JOB_CALL
+    jeq phoneTick
     cmp #JOB_PICKUP
     jeq rideTick
     cmp #JOB_DROP
@@ -243,6 +245,51 @@ gauge:
     stz cool
 finish:
     jmp sceneClear
+.endproc
+
+; The phone is a deliberate interaction, never a drive-through trigger.
+; Boosting past, braking and waiting nearby cannot accept a job.
+.proc phoneTick
+    lda #100
+    jsr inReach
+    bcs close
+    stz actorTimer
+    rts
+close:
+    ; Two short rings on approach. Stay quiet until the player returns.
+    lda actorTimer
+    cmp #15
+    bcs prompt
+    inc actorTimer
+    cmp #0
+    beq ring
+    cmp #14
+    bne prompt
+ring:
+    lda #FX_PHONE
+    sta sound
+prompt:
+    lda #CUE_RING
+    sta sceneCue
+    lda #55
+    jsr inReach
+    bcc done
+    lda speed
+    bne done
+    lda #CUE_ANSWER
+    sta sceneCue
+    lda pad
+    bit #UP|DOWN|LEFT|RIGHT
+    bne done
+    lda tap
+    bit #A_BUTTON
+    beq done
+    lda #FX_CLICK
+    sta sound
+    lda #2
+    sta sceneResult
+done:
+    rts
 .endproc
 
 ; Approach and departure use real positions. The door is chosen on the

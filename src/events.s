@@ -23,6 +23,8 @@ MSG_PAINT     = 21
 MSG_PERSON    = 22
 MSG_EJECT     = 23
 MSG_OFFICER   = 24
+MSG_PHONE     = 25
+MSG_BREAK     = 26
 
 FX_CLICK      = 1
 FX_CRASH      = 2
@@ -39,6 +41,7 @@ FX_ROCKET     = 12
 FX_RETURN     = 13
 FX_LATCH      = 14
 FX_CHIME      = 15
+FX_PHONE      = 16
 
 .a16
 notify:

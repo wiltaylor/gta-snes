@@ -23,9 +23,12 @@ function capture(name) {
 
 play(44);
 tap('start', 12);
+play(123, 'up');
+play(25, 'b');
+tap('a', 12);
 tap('start');
-play(32, 'up');
-play(90, 'b');
+play(98, 'up');
+play(110, 'b');
 assert.equal(read('actorPhase'), 3);
 assert.equal(read('stage'), 2);
 const checkpoint = battery.slice(0, 80);

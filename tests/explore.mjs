@@ -5,7 +5,9 @@ import { readFileSync } from 'node:fs';
 import { powerOn, keys } from './console.mjs';
 import { driver } from './driver.mjs';
 
-const { play, read } = powerOn();
+const mode = process.argv[2] || 'free';
+assert.ok(mode === 'free' || mode === 'story', 'Expected a free or story tour');
+const { play, read, battery } = powerOn();
 const follow = driver(read);
 const places = readFileSync('build/places.bin');
 const routes = readFileSync('build/routes.bin');
@@ -26,11 +28,27 @@ function length(source, dest) {
   return count;
 }
 
+function hidePhoneArrow() {
+  assert.equal(read('job'), 24);
+  if (read('hideGuide')) return;
+  play(2, 'select');
+  play(9);
+  play(2, 'a');
+  play(7);
+  play(2, 'b');
+  play(12);
+  assert.equal(read('routeGoal'), 0);
+}
+
 play(44);
-play(2, 'left');
-play(6);
+if (mode === 'free') {
+  play(2, 'left');
+  play(6);
+}
 play(2, 'start');
 play(12);
+assert.equal(read('freeRide'), Number(mode === 'free'));
+if (mode === 'story') hidePhoneArrow();
 let target,
   frames = 0,
   busts = 0,
@@ -43,10 +61,17 @@ while (remaining.size) {
     play(8);
     play(2, 'start');
     play(15);
+    if (mode === 'story') hidePhoneArrow();
     target = 0;
     continue;
   }
   assert.equal(read('state'), 1);
+  if (mode === 'story') {
+    assert.equal(read('job'), 24, 'Exploring started the story');
+    assert.equal(read('stage'), 0);
+    assert.equal(read('seconds'), 0);
+    assert.equal(read('routeGoal'), 0);
+  }
   if (!target) {
     const here = read('nearNode');
     target = [...remaining].sort((a, b) => length(here, a) - length(here, b))[0];
@@ -71,4 +96,5 @@ assert.equal(read('tapes'), 27);
 assert.equal(garages, 9);
 assert.equal(districts.size, 9);
 assert.equal(tones.size, 128);
+assert.equal(battery[0], 0, 'The tour created a story checkpoint');
 console.log('All 27 tapes, nine garages and nine districts visited in ' + frames + ' driving frames.');

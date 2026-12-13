@@ -10,15 +10,16 @@
 SAVE_MAGIC = $4842
 VERSION = 1
 SAVE_SIZE = 74
+BETWEEN_JOBS = $0200             ; bit 9 of checkpointInk, bit 8 is on foot
 
 .proc checkSave
     stz saved
     lda f:SAVE
     cmp #SAVE_MAGIC
-    bne invalid
+    jne invalid
     lda f:SAVE+2
     cmp #VERSION
-    bne invalid
+    jne invalid
     ldx #SAVE_SIZE-2
     lda #$16c5
 checksum:
@@ -50,9 +51,19 @@ checksum:
     cmp #5
     bcs invalid
     lda f:SAVE+12
-    and #$feff
+    and #$fcff
     cmp #5
     bcs invalid
+    lda f:SAVE+12
+    bit #BETWEEN_JOBS
+    beq :+
+    lda f:SAVE+4
+    cmp #FINISH
+    bcs invalid
+    tax
+    lda recaps,x
+    bne invalid                    ; a phone can only offer a whole chapter
+:
     lda f:SAVE+18
     cmp #28
     bcs invalid
@@ -157,7 +168,7 @@ checkpoint:
     sta checkpointY
     lda vehicle
     sta checkpointCar
-    ; The previous unused high byte of the paint word records travel mode.
+    ; A checkpoint for an accepted job clears the between-jobs flag.
     lda walking
     xba
     ora paint
@@ -191,9 +202,11 @@ clearBSS:
     inc freeRide
     bra chosenMode
 fresh:
-    ; Kit is in view on the first pavement. The player still has to pull up.
-    lda #16*256+99
+    ; Start on an open road one block south of the first phone.
+    lda #18*256+70
     sta checkpointY
+    lda #BETWEEN_JOBS
+    sta checkpointInk
     bra chosenMode
 resume:
     jsr restore
@@ -207,6 +220,9 @@ chosenMode:
     jsr resetDrive
     lda freeRide
     bne play
+    lda job
+    cmp #JOB_CALL
+    beq play
     jmp openBrief
 play:
     jmp render
@@ -273,6 +289,9 @@ resetDrive:
     jsr loadWorld
     lda freeRide
     bne @free
+    lda checkpointInk
+    bit #BETWEEN_JOBS
+    jne offerCall
     jmp setupTask
 @free:
     stz goal
@@ -318,6 +337,49 @@ probeSide:
     sta carY+COP_END+2
 done:
     rts
+.endproc
+
+; While roaming, the only story object is a phone. Do not spawn targets,
+; arm a clock, grant a new loadout or call the police until the job is taken.
+.proc offerCall
+    lda #JOB_CALL
+    sta job
+    lda #CALL_SCENE
+    sta sceneTask
+    ldx stage
+    lda chapterTable,x
+    sta chapter
+    tax
+    lda callNodes,x
+    sta goal
+    stz seconds
+    stz stepCount
+    stz stopped
+    stz flight
+    stz pin
+    jsr setupScene
+    lda #MSG_PHONE
+    jsr notify
+    lda #260
+    sta msgTime
+    rts
+.endproc
+
+.proc takeCall
+    ; Retry from the phone in the car the player actually brought.
+    jsr checkpoint
+    stz msgTime
+    stz heat
+    stz wanted
+    stz cool
+    stz policeNear
+    jsr setupTask
+    ; Leave an existing story save intact until the first pickup.
+    lda stage
+    beq :+
+    jsr persist
+:
+    jmp resumePlay
 .endproc
 
 .proc setupTask
@@ -436,6 +498,8 @@ encounter:
     beq done
     cmp #1
     beq complete
+    cmp #2
+    jeq openBrief
     sta failCause
     jmp fail
 done:
@@ -458,21 +522,12 @@ complete:
     sta chapter
     jmp openEnding
 next:
-    ; A new call starts a fresh scene. Its own alarm is applied by setupTask.
     ldx stage
     lda chapterTable,x
     cmp prevChapter
-    beq :+
-    stz heat
-    stz wanted
-    stz cool
-    stz policeNear
-:
+    bne newCall
     jsr setupTask
     jsr persist
-    lda chapter
-    cmp prevChapter
-    bne newCall
     lda job
     cmp #JOB_DROP
     bne :+
@@ -482,11 +537,24 @@ next:
     lda #MSG_SAVED
     jmp notify
 newCall:
+    ; Finish in the street, at speed. The next chapter is an offer.
+    lda checkpointInk
+    ora #BETWEEN_JOBS
+    sta checkpointInk
+    stz heat
+    stz wanted
+    stz cool
+    stz policeNear
     lda #100
     sta health
     sta nitro
-    stz speed
-    jmp openBrief
+    jsr offerCall
+    jsr persist
+    lda #MSG_BREAK
+    jsr notify
+    lda #200
+    sta msgTime
+    rts
 fail:
     lda #FX_BLAST
     sta sound

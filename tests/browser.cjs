@@ -292,8 +292,29 @@ async function test(browser, url, touch = false) {
       await state(4);
       await page.locator('[data-key=b]').tap();
       await state(1);
+      await page.reload();
+      await loaded();
+      await page.locator('[data-key=start]').tap();
+      await state(1);
+      assert.equal(await word('job'), 24);
+      const up = await page.locator('[data-dir=up]').boundingBox();
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: up.x + up.width / 2, y: up.y + up.height / 2, id: 1 }],
+      });
+      await page.waitForFunction(() => window.word('py') < 4415);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.locator('[data-key=b]').tap();
+      await page.waitForFunction(() => window.hud(24).includes('A ANSWER PHONE'));
+      await page.locator('[data-key=a]').tap();
+      await state(2);
+      await page.waitForFunction(() => window.hud(23).includes('START ACCEPT'));
+      await screenshot('touch-call');
+      await page.locator('[data-key=start]').tap();
+      await state(1);
+      assert.equal(await word('job'), 6);
       console.log(
-        'Mobile title tap, multi-touch driving, rotation, map and blocked gamepad fallback passed.'
+        'Mobile title tap, multi-touch driving, rotation, map, phone and blocked gamepad fallback passed.'
       );
     } else {
       await screenshot('desktop');
@@ -328,10 +349,35 @@ async function test(browser, url, touch = false) {
       await loaded();
       await state(0);
       await key('Enter');
+      await state(1);
+      assert.equal(await word('job'), 24);
+      await key('Shift');
+      await state(4);
+      await page.waitForFunction(() => window.hud(15).includes('X TOGGLE'));
+      await key('KeyX');
+      await key('Shift');
+      await state(1);
+      assert.equal(await word('routeGoal'), 0);
+      await page.keyboard.down('ArrowUp');
+      await page.waitForFunction(() => window.word('py') < 4415);
+      await page.keyboard.up('ArrowUp');
+      await page.keyboard.down('KeyZ');
+      await page.waitForFunction(() => window.hud(24).includes('X ANSWER PHONE'));
+      await page.keyboard.up('KeyZ');
+      await screenshot('phone');
+      await key('KeyX');
+      await state(2);
+      await page.waitForFunction(() => window.hud(23).includes('ENTER ACCEPT'));
+      await key('KeyZ');
+      await state(1);
+      assert.equal(await word('job'), 24);
+      await key('KeyX');
       await state(2);
       await key('Enter');
       await state(1);
       assert.equal(await word('stage'), 0);
+      assert.equal(await word('routeGoal'), await word('goal'));
+      console.log('Story opened in free drive, hid directions and waited for a call to be accepted.');
       await page.waitForFunction(() => window.hud(26).includes('PICK UP KIT'));
       await screenshot('pickup');
       await page.keyboard.down('ArrowUp');
@@ -472,7 +518,8 @@ async function test(browser, url, touch = false) {
         await page.locator('#save-restore').click();
         await state(0);
         await key('Enter');
-        await state(native.readUInt16LE(4) === 50 ? 1 : 2);
+        const betweenJobs = (native.readUInt16LE(12) & 0x200) !== 0;
+        await state(native.readUInt16LE(4) === 50 || betweenJobs ? 1 : 2);
         assert.equal(await word('stage'), native.readUInt16LE(4));
         console.log('Native Mesen battery save imported successfully.');
       }

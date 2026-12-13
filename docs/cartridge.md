@@ -42,13 +42,15 @@ After loading the title, the CPU runs the main loop from the FastROM mirror in b
 
 [art/story.py](../art/story.py) compiles the eight radio calls, checkpoint messages and objective tables. The first 25 entries keep the original save indices. Timed Free Ride jobs use further entries under a separate counter and share one countdown across their objectives.
 
+[story.s](../src/story.s) opens a new game and each subsequent chapter in free drive. It places a payphone at the chapter's street corner. The timer, scripted heat and encounter only begin after acceptance. A stationary player can press A at the phone to read the offer, then Start to accept or B to decline. The atlas can hide the street arrow while keeping the phone on the map. Accepting restores guidance and sets the retry position to the phone.
+
 [missions.s](../src/missions.s) runs the encounter after the player, traffic and patrols have moved. A passenger waits for ten stationary ticks within range, walks to a usable door and climbs in. Pulling away cancels the approach. Leaving the vehicle during a ride moves the navigation target back to the passenger. At the destination, the passenger must get out and reach the building before the objective completes.
 
 Pursuits start within sight. A runner or van follows the street graph to a scripted exit. The map tracks its nearest junction while the on-screen tag follows its exact position. A stolen van uses the regular vehicle selection code. The game reserves a parked slot for it so getting out of the player's own car cannot replace it.
 
 [art/scenes.py](../art/scenes.py) draws the two poses and sign for each encounter. The renderer reuses the 32 × 32 object slot for the Free Ride route ring. It transfers 512 bytes when the objective or sign position changes, and after using the full-screen atlas. The door animation uses the same rotation as the player's car.
 
-[tests/missions.mjs](../tests/missions.mjs) checks interrupted pickups, boarding, drop-offs, vehicle requirements, ejections, pursuit failures and retrieving evidence. [tests/campaign.mjs](../tests/campaign.mjs) and [tests/challenges.mjs](../tests/challenges.mjs) play the full campaign and all six jobs through controller input.
+[tests/missions.mjs](../tests/missions.mjs) checks passing and declining calls, answering on foot, interrupted pickups, boarding, drop-offs, vehicle requirements, ejections, pursuit failures and retrieving evidence. [tests/campaign.mjs](../tests/campaign.mjs) and [tests/challenges.mjs](../tests/challenges.mjs) play the full campaign and all six jobs through controller input.
 
 ## Cars and pedestrians
 
@@ -70,6 +72,8 @@ Pursuits start within sight. A runner or van follows the street graph to a scrip
 
 The cartridge declares an 8 KiB battery-backed save. The first 80 bytes contain the story magic, version, objective, location, car, travel mode, cash, stats, radio, tape flags and checksum. A drop-off checkpoint restores its passenger aboard. The next 24 bytes hold six independent score and complement pairs. The cartridge rejects an invalid record.
 
+The paint word at byte offset 12 holds the paint index in its low byte, bit 8 for travel on foot and bit 9 for a pending payphone call. The cartridge accepts bit 9 only at the first objective of a chapter. Older saves have this bit clear and resume their active objective.
+
 The browser saves those 104 bytes in `localStorage` under `hotwire-bay.sram.v1` and reads earlier 80-byte and 92-byte records. Physical cartridge saves and desktop emulator `.srm` files use the full 8 KiB. The ROM download contains only the cartridge image. The separate save transfer exports a full 8 KiB file. During import a second emulator instance checks the checkpoint against the cartridge's own verification routine.
 
 ## Changing the game
@@ -77,7 +81,7 @@ The browser saves those 104 bytes in `localStorage` under `hotwire-bay.sram.v1` 
 - Edit chapter calls, locations, objective types and timers in [art/story.py](../art/story.py). The build checks that scripted destinations exist and lines fit.
 - Edit road shapes, districts and amenities in [art/city.py](../art/city.py) and landmark drawings in [art/landmarks.py](../art/landmarks.py). Rebuild the routes with `just build` after street changes.
 - The simulation is split between [drive.s](../src/drive.s), [traffic.s](../src/traffic.s), [street.s](../src/street.s), [story.s](../src/story.s), [challenges.s](../src/challenges.s) and [garage.s](../src/garage.s). Run `just code` for assembly-only edits after a full build.
-- `build/game.sym` contains the linker symbols used by the driver tests. For an emulator screenshot, run `node tests/console.mjs 44 2:start 12 2:start 9 100:up snap:drive` after building. The capture appears at `build/drive.png`.
+- `build/game.sym` contains the linker symbols used by the driver tests. For an emulator screenshot, run `node tests/console.mjs 49 2:start 14 123:up 25:b snap:drive` after building. The capture appears at `build/drive.png`.
 
 ## Rebuilding the web emulator
 

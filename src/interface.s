@@ -235,6 +235,8 @@ normal:
     beq say
     cpx #CUE_GET
     beq say
+    cpx #CUE_ANSWER
+    beq say
     lda chosen
     cmp #CAR_END
     bcc ordinary
@@ -343,6 +345,8 @@ speedo:
 mission:
     lda job
     jeq sandbox
+    lda hideGuide
+    jne freeDrive
     jsr currentTask
     ldx #MINT
     ldy actorHP
@@ -376,6 +380,10 @@ sandbox:
     bra range
 explore:
     put 1,26,"FREE RIDE",MINT
+    bra collection
+freeDrive:
+    put 1,26,"FREE DRIVE",MINT
+collection:
     put 19,26,"TAPES",DIM
     decimal tapes,2,25,26,GOLD
     put 27,26,"/27",DIM
@@ -428,6 +436,7 @@ rocket:  .asciiz " ROCKET "
 messages:
     .word msg0,msg1,msg2,msg3,msg4,msg5,msg6,msg7,msg8,msg9,msg10
     .word msg11,msg12,msg13,msg14,msg15,msg16,msg17,msg18,msg19,msg20,msg21,msg22,msg23,msg24
+    .word msg25,msg26
 rideKeys: .asciiz "S EXIT   SHIFT MAP"
 footKeys: .asciiz "HOLD S NEAR A CAR"
 msg0: .asciiz " "
@@ -455,6 +464,8 @@ msg21: .asciiz "NEW PAINT  HEAT CLEAR"
 msg22: .asciiz "PEDESTRIAN HIT"
 msg23: .asciiz "PULLED OUT!"
 msg24: .asciiz "OFFICER DOWN"
+msg25: .asciiz "FOLLOW ARROW FOR WORK"
+msg26: .asciiz "JOB DONE! NEW CALL"
 
 ; A dark dispatch card. Leave three sides of the city exposed.
 panel:
@@ -572,6 +583,12 @@ tip:
     ldx #SKY
     ldy #64*20+6
     jsr print
+    lda job
+    cmp #JOB_CALL
+    bne :+
+    controlTip 3,23,"START ACCEPT    B NOT NOW","ENTER ACCEPT    Z NOT NOW",MINT
+    rts
+:
     controlTip 3,23,"START DRIVE    SELECT MAP","ENTER DRIVE     SHIFT MAP",MINT
     rts
 .endproc
@@ -655,6 +672,12 @@ jobs:
     put 6,22,"SIDE JOBS",CREAM
     bra leave
 again:
+    lda job
+    cmp #JOB_CALL
+    bne :+
+    put 6,22,"LAST CHECKPOINT",CREAM
+    bra leave
+:
     put 6,22,"RETRY",CREAM
 leave:
     put 6,24,"TITLE SCREEN",CREAM
@@ -781,6 +804,19 @@ retry:
     beq lost
     cmp #ENDING
     beq won
+    lda job
+    cmp #JOB_CALL
+    bne active
+    lda tap
+    bit #B_BUTTON
+    beq :+
+    stz sceneResult
+    jmp resumePlay
+:
+    bit #START|A_BUTTON
+    jne takeCall
+    rts
+active:
     lda tap
     bit #SELECT
     jne mapOpen

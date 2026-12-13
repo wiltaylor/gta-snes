@@ -83,6 +83,18 @@ def soundbank():
             if pos >= i
         )
 
+    def payphone(t):
+        # Four alternating strikes on two brass bells, each with a short
+        # metallic overtone. The street scene plays this burst twice.
+        sound = 0
+        for i, hz in enumerate((994, 1228, 994, 1228)):
+            age = t - i / 32
+            if age >= 0:
+                phase = tau * hz * age
+                sound += 0.65 * sin(phase) * exp(-53 * age)
+                sound += 0.3 * sin(2.63 * phase) * exp(-94 * age)
+        return sound
+
     patches = [
         drum(2256, lambda t: tanh(1.6 * sin(tau * (52 * t - 2.2 * exp(-80 * t)))) * exp(-17 * t)),
         drum(2064, lambda t: 0.48 * sin(tau * 177 * t) * exp(-45 * t) + noise() * 0.88 * exp(-21 * t)),
@@ -101,7 +113,7 @@ def soundbank():
             ),
         ),
         wave(64, lambda t: 0.72 * sin(t) + 0.11 * sin(3 * t)),
-        # Effects 1..13 on DSP voice 7.
+        # Effects 1..16 on DSP voice 7.
         drum(1024, lambda t: ring(t, (523, 784), 0.041)),
         drum(1648, lambda t: (noise() * 0.7 + 0.32 * sin(520 * t)) * exp(-25 * t)),
         drum(
@@ -134,6 +146,7 @@ def soundbank():
             lambda t: 0.48 * sin(tau * 698 * t) * exp(-27 * t)
             + (0.55 * sin(tau * 1046 * (t - 0.046)) * exp(-28 * (t - 0.046)) if t > 0.046 else 0),
         ),
+        drum(2048, payphone),
     ]
     data = bytearray(DRIVER.ljust(512, b"\0"))
     for i, sample in enumerate(patches):

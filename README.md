@@ -14,7 +14,7 @@ just run
 
 This serves the included cartridge and browser emulator on your computer and opens the game. If a browser doesn't open, follow the address printed in the terminal. Leave that terminal running and press Ctrl+C to stop the server.
 
-- **Story** — Press Enter at the title and again after the first radio call. Drive a little north toward Kit, then hold **Z** to stop beside her. When her portrait appears, follow the arrow to Low Tide FM. Stop by the studio door and watch her go in. [Watch the first ride](https://wiltaylor.github.io/gta-snes/assets/first-fare.mp4).
+- **Story** — Explore the city for as long as you like. For your first job, drive one block north, brake by the **CALL** sign with **Z**, then press **X** to answer the phone. Press **Enter** to accept or **Z** to come back later. [Watch the first job](https://wiltaylor.github.io/gta-snes/assets/first-fare.mp4).
 - **Free Ride** — Choose it with the arrows or tap its name. Explore, collect 27 mixtapes or pause and choose **Side Jobs** for six replayable challenges.
 - **Desktop emulator** — Open [hotwire-bay.sfc](web/hotwire-bay.sfc) in an SNES emulator. `just native` launches Mesen, or use `just native /path/to/emulator`.
 
@@ -32,15 +32,24 @@ Click or touch the SNES buttons, drag the D-pad to steer, or use a keyboard or s
 | Fire or use the shock pulse | A | Y |
 | Exit, enter or steal a car | S | X |
 | Brake, aim on foot, interact or go back | Z | B |
-| Boost, sprint or confirm | X | A |
+| Boost, sprint, answer a phone or confirm | X | A |
 | Switch station or turn the radio off | Q | L |
 | Cycle weapons | W | R |
 | Open or close the city map | Shift | Select |
-| Start, read a call or pause | Enter | Start |
+| Start, accept a job or pause | Enter | Start |
 
 The web player also uses **P** to pause emulation and **F** for fullscreen. Its toolbar has volume, mute, reset and CRT scanlines. Reset returns to the title. Opening Controls pauses emulation while you read.
 
 ### Story jobs
+
+**Payphones.** Each of the eight chapters starts at a different phone. Stop there in a car or on foot and press **A** on the controller (keyboard **X**) to read the offer. Driving past leaves the job waiting. After each chapter you can head straight to the next phone or spend some time exploring. To hide the arrow, open the map with **Select** (keyboard **Shift**) and press **A** (keyboard **X**). The phone stays on the map and guidance returns when you accept a job.
+
+<p align="center">
+  <img width="48%" src="docs/payphone.png" alt="A ringing payphone marked CALL and the A button prompt">
+  <img width="48%" src="docs/radio.png" alt="Kit offers the first job with options to accept or come back later">
+</p>
+
+**First fare.** After accepting Kit's call, drive one more block north to the park. Hold **B** (keyboard **Z**) to stop beside her. Wait for her to get in, then follow the arrow to Low Tide FM. Park by the lit door until she goes inside.
 
 **Passengers.** Pull up next to a waving passenger and come to a full stop. They walk over, open a door and climb inside. Pull away too soon and they return to the curb. If you leave the car during the ride, even when an officer pulls you out, the passenger waits by the car. The arrow guides you back to them. Cal will only board a taxi.
 
@@ -90,7 +99,7 @@ Officers can park, get out and fire back. If you stop, watch for **DOOR! DRIVE!*
 - **Retries.** Pause and choose **Retry** to restart the current Story objective. After a failed chase, press Enter or Start to try again.
 
 <p align="center">
-  <img width="48%" src="docs/radio.png" alt="Kit's first radio call on Low Tide FM">
+  <img width="48%" src="docs/pursuit.png" alt="A police pursuit on the streets of Hotwire Bay">
   <img width="48%" src="docs/garage.png" alt="Garage with car and paint selection">
 </p>
 
@@ -111,7 +120,7 @@ Choose **Free Ride → Start → Side Jobs**. Each run starts with its own vehic
 
 ### Saving
 
-Each completed story objective saves a checkpoint to cartridge battery RAM. Choose **Resume** at the title to continue. A pickup saves the ride with the passenger already on board. Earlier versions' saves resume at the matching objective in the updated story. After the ending, Resume opens Free Ride. **New** asks before starting over, and completing a new objective replaces the old checkpoint.
+Each completed story objective saves a checkpoint to cartridge battery RAM. Choose **Resume** at the title to continue. Between chapters, you return to the street with the next call waiting. During a job, you return to the active objective with any passenger already on board. Earlier saves still resume at the matching objective. After the ending, Resume opens Free Ride. **New** asks before starting over, and completing a new objective replaces the old checkpoint.
 
 Side job records save separately. Regular Free Ride position, car, money and mixtape progress are session-only. In a browser, saves live in local storage for that site and browser profile. The local server and GitHub Pages have separate saves. Downloading the ROM doesn't include save data.
 
@@ -128,11 +137,12 @@ just serve           # Serve at http://127.0.0.1:8160/ without opening a browser
 just check           # Check cartridge, roads, controller, collisions, saves and garage
 just streets         # Replay exits, thefts, traffic and pedestrian collisions
 just combat          # Test shot direction, collisions, return fire and forced exits
-just missions        # Check boarding, drop-offs, escape, evidence and street equipment
+just missions        # Check calls, boarding, drop-offs, escape, evidence and street equipment
 just campaign        # Play all 25 objectives using controller inputs
 just challenges      # Play the six side jobs and verify best scores
 just test            # Run all of the cartridge checks above
 just tour            # Visit every mixtape and garage with controller input
+just tour story      # Repeat the tour before accepting any work, with the arrow hidden
 just package         # Zip the complete project and the static website
 ```
 

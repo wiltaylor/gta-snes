@@ -305,6 +305,7 @@ scenePage:      .res 2
 sceneUpload:    .res 2
 sceneTask:      .res 2             ; table index, independent of the story save
 sceneStart:
+hideGuide:      .res 2
 focusX:         .res 2
 focusY:         .res 2
 spotX:          .res 2

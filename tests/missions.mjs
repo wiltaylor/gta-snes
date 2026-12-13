@@ -4,10 +4,15 @@
 import assert from 'node:assert/strict';
 import { powerOn } from './console.mjs';
 
-function checkpoint(stage, x, y, model = 0, walking = false) {
+const [PLAY, BRIEF, ATLAS] = [1, 2, 4];
+const [PICKUP, CALL] = [6, 24];
+const BETWEEN_JOBS = 0x200;
+
+function checkpoint(stage, x, y, model = 0, walking = false, pending = false) {
   const data = new Uint8Array(8192);
   const view = new DataView(data.buffer);
-  [0x4842, 1, stage, x, y, model, walking ? 256 : 0].forEach((n, i) => view.setUint16(i * 2, n, true));
+  const mode = (walking ? 0x100 : 0) | (pending ? BETWEEN_JOBS : 0);
+  [0x4842, 1, stage, x, y, model, mode].forEach((n, i) => view.setUint16(i * 2, n, true));
   let checksum = 0x16c5;
   for (let i = 76; i >= 4; i -= 2) {
     checksum = (((checksum << 1) | (checksum >>> 15)) & 65535) ^ view.getUint16(i, true);
@@ -16,7 +21,7 @@ function checkpoint(stage, x, y, model = 0, walking = false) {
   return data;
 }
 
-function start(...saved) {
+function enterCity(...saved) {
   const game = powerOn();
   const { read, play, hw, battery, snap } = game;
   if (saved.length) {
@@ -37,17 +42,126 @@ function start(...saved) {
   play(49);
   assert.equal(read('saved'), saved.length ? 1 : 0);
   press('start', 14);
-  assert.equal(read('state'), 2);
-  press('start', 5);
-  assert.equal(read('state'), 1);
-  assert.equal(read('stage'), saved[0] || 0);
   return { ...game, press, until, capture };
+}
+
+function start(...saved) {
+  const game = enterCity(...saved);
+  const { read, play, press, capture } = game;
+  if (!saved.length) {
+    assert.equal(read('state'), PLAY);
+    assert.equal(read('job'), CALL);
+    capture('roam');
+    play(123, 'up');
+    play(25, 'b');
+    capture('payphone');
+    press('a', 14);
+    capture('radio');
+  }
+  assert.equal(read('state'), BRIEF);
+  press('start', 5);
+  assert.equal(read('state'), PLAY);
+  assert.equal(read('stage'), saved[0] || 0);
+  if (!saved.length) {
+    assert.equal(read('job'), PICKUP);
+    play(91, 'up');
+    play(15, 'b');
+    assert.equal(read('actorPhase'), 0);
+  }
+  return game;
 }
 
 function check(name, run) {
   run();
   console.log('Passed:', name);
 }
+
+check('Driving through a call and parking at the fare cannot start a chapter', () => {
+  const { play, read, battery } = enterCity();
+  const phone = read('focusY');
+  assert.ok(read('py') > phone + 200);
+  play(119, 'up');
+  assert.ok(Math.abs(read('py') - phone) < 55);
+  play(4, 'up+a');
+  play(110, 'up');
+  play(95, 'b');
+  assert.ok(Math.abs(read('py') - (phone - 256)) < 55);
+  assert.equal(read('state'), PLAY);
+  assert.equal(read('job'), CALL);
+  assert.equal(read('stage'), 0);
+  assert.equal(read('seconds'), 0);
+  assert.equal(read('actorPhase'), 0);
+  assert.equal(battery[0], 0);
+});
+
+check('Hide the arrow, wait, decline the offer and answer again on foot', () => {
+  const { read, press, play, battery } = enterCity();
+  press('select', 9);
+  assert.equal(read('state'), ATLAS);
+  press('a', 6);
+  assert.equal(read('routeGoal'), read('goal'), 'The phone must remain findable on the map');
+  press('b', 10);
+  assert.equal(read('routeGoal'), 0);
+  assert.equal(read('msgTime'), 0);
+  play(123, 'up');
+  play(25, 'b');
+  play(60);
+  assert.equal(read('state'), PLAY);
+  press('a', 10);
+  assert.equal(read('state'), BRIEF);
+  press('b', 9);
+  assert.equal(read('state'), PLAY);
+  assert.equal(read('job'), CALL);
+  assert.equal(read('sceneResult'), 0);
+  assert.equal(read('hideGuide'), 1);
+  press('x', 8);
+  assert.equal(read('walking'), 1);
+  press('a', 10);
+  assert.equal(read('state'), BRIEF);
+  press('start', 10);
+  assert.equal(read('job'), PICKUP);
+  assert.equal(read('checkpointInk'), 0x100);
+  assert.equal(read('hideGuide'), 0);
+  assert.equal(read('routeGoal'), read('goal'));
+  assert.equal(battery[0], 0);
+});
+
+check('A pending call survives a wreck and delays a timed chapter until acceptance', () => {
+  const { read, set, play, press, battery } = enterCity(
+    28,
+    14 * 256 + 14,
+    23 * 256 + 36,
+    0,
+    false,
+    true
+  );
+  assert.equal(read('job'), CALL);
+  play(121);
+  assert.equal(read('seconds'), 0);
+  set('health', 0);
+  play(6);
+  assert.equal(read('state'), 5);
+  press('start', 14);
+  assert.equal(read('state'), PLAY);
+  assert.equal(read('job'), CALL);
+  assert.equal(read('seconds'), 0);
+  press('a', 8);
+  assert.equal(read('state'), BRIEF);
+  assert.equal(read('seconds'), 0);
+  press('start', 6);
+  assert.equal(read('seconds'), 75);
+  assert.equal(battery[13] & 2, 0);
+});
+
+check('A phone cannot skip a ride or replace the ending in a checksummed save', () => {
+  const { read, play, hw, battery } = powerOn();
+  for (const stage of [2, 50]) {
+    battery.set(checkpoint(stage, 3854, 4166, 0, false, true));
+    hw.reset();
+    play(49);
+    assert.equal(read('saved'), 0);
+  }
+});
 
 check('Passing Kit or standing there on foot does not collect her', () => {
   const { play, read, battery } = start();
@@ -153,7 +267,15 @@ check('Passing the studio leaves Kit aboard, stopping lets her walk through the 
   assert.equal(read('actorX'), read('spotX'));
   assert.equal(read('actorY'), read('spotY'));
   until(() => read('stage') === 4, 30);
-  assert.equal(read('state'), 2);
+  assert.equal(read('state'), PLAY);
+  assert.equal(read('job'), CALL);
+  assert.ok(read('checkpointInk') & BETWEEN_JOBS);
+  play(180);
+  assert.equal(read('stage'), 4);
+  assert.equal(read('job'), CALL);
+  assert.equal(read('seconds'), 0);
+  assert.equal(read('actorHP'), 0);
+  capture('between');
 });
 
 check('Cal waits for a taxi', () => {

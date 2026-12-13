@@ -49,6 +49,11 @@ local function drive(pad)
     local d=math.max(math.abs(dx),math.abs(dy))
     local tap=frame%8==0
     local tape=job==20 and phase==2 and word("stepCount")>0
+    if job==24 and d<49 then
+        pad.a=word("speed")==0 and tap
+        pad.b=not pad.a
+        return
+    end
     if (job==4 or tape) and d<85 then
         if walking then
             if d<=17 then pad.b=true else steer(dx,dy,pad) end

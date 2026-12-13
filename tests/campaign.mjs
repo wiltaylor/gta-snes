@@ -7,7 +7,7 @@ import { powerOn, keys } from './console.mjs';
 const { play, read, battery, hw, snap } = powerOn();
 const drive = missionDriver(read);
 const [PLAY, BRIEF, WRECK, ENDING] = [1, 2, 5, 6];
-const [PICKUP, DROP] = [6, 18];
+const [PICKUP, DROP, CALL] = [6, 18, 24];
 let frame = 0,
   stage = -1,
   stageStart = 0,
@@ -26,8 +26,21 @@ function checkCheckpoint() {
   next.battery.set(battery);
   next.hw.reset();
   next.play(44);
+  assert.equal(next.read('saved'), 1);
   next.play(2, 'start');
   next.play(14);
+  assert.equal(next.read('stage'), read('stage'));
+  assert.equal(next.read('px'), read('checkpointX'));
+  assert.equal(next.read('py'), read('checkpointY'));
+  if (read('job') === CALL) {
+    assert.equal(next.read('state'), PLAY, 'A pending call forced a briefing on reload');
+    assert.equal(next.read('job'), CALL);
+    assert.equal(next.read('seconds'), 0);
+    assert.equal(next.read('goal'), read('goal'));
+    assert.equal(next.read('missionCar'), 0);
+    assert.equal(next.read('actorHP'), 0);
+    return;
+  }
   assert.equal(next.read('state'), BRIEF);
   next.play(2, 'start');
   next.play(8);
@@ -38,6 +51,7 @@ function checkCheckpoint() {
     assert.equal(next.read('goal'), read('goal'));
     return;
   }
+  if (read('job') !== PICKUP || !read('walking')) return;
   assert.equal(next.read('walking'), 1, 'Reload skipped the walk back to the car');
   next.play(2, 'x');
   next.play(10);
@@ -87,14 +101,27 @@ while (frame < 42000) {
     stageStart = frame;
     retryCount = 0;
     if (stage) assert.equal(battery[4], stage * 2, 'Saved checkpoint mismatch');
+    if (read('job') === CALL) {
+      assert.equal(state, PLAY);
+      assert.equal(read('seconds'), 0);
+      assert.equal(read('actorHP'), 0);
+      if (stage) checkCheckpoint();
+    }
     if (read('job') === DROP || (read('job') === PICKUP && read('walking'))) checkCheckpoint();
   }
   if (state === BRIEF) {
+    assert.equal(read('job'), CALL);
+    assert.equal(read('speed'), 0);
+    assert.ok(Math.abs(read('px') - read('focusX')) <= 55);
+    assert.ok(Math.abs(read('py') - read('focusY')) <= 55);
     assert.equal(read('chapter'), chapters * 2);
     console.log(`Chapter ${++chapters} at frame ${frame}`);
     step(0, 6);
     step(keys.start);
     step(0, 3);
+    assert.notEqual(read('job'), CALL);
+    if (stage) checkCheckpoint();
+    stageStart = frame;
     continue;
   }
   assert.equal(state, PLAY);

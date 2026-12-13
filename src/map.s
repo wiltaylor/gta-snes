@@ -34,7 +34,14 @@ ready:
     put 1,1,"HOTWIRE BAY",MINT
     put 22,4,"KEY",DIM
     put 22,6,"YOU",MINT
+    lda job
+    cmp #JOB_CALL
+    bne :+
+    put 22,8,"PHONE",GOLD
+    bra key
+:
     put 22,8,"TARGET",GOLD
+key:
     put 22,10,"+ REPAIR",CREAM
     put 22,12,"- BRIDGE",GOLD
     controlTip 22,22,"B BACK","Z BACK",DIM
@@ -49,9 +56,17 @@ ready:
     put 22,16,"SIDE JOB",DIM
     jmp mapDraw
 task:
+    cmp #JOB_CALL
+    bne standard
+    controlTip 22,15,"A TOGGLE","X TOGGLE",MINT
+    put 22,16,"ARROW",MINT
+    jsr arrowLabel
+    bra label
+standard:
     put 22,16,"FOLLOW",DIM
     put 22,17,"THE",DIM
     put 22,18,"ROUTE",DIM
+label:
     jsr currentTask
     ldx #MINT
     ldy #64*25+2
@@ -66,10 +81,39 @@ sandbox:
     jmp mapDraw
 .endproc
 
+.proc arrowLabel
+    lda hideGuide
+    beq show
+    put 22,18,"OFF",DIM
+    rts
+show:
+    put 22,18,"ON ",GOLD
+    rts
+.endproc
+
 .proc mapTick
     lda tap
     bit #B_BUTTON|START|SELECT
     jne leave
+    lda job
+    cmp #JOB_CALL
+    bne regular
+    lda tap
+    bit #A_BUTTON
+    jeq mapDraw
+    lda hideGuide
+    eor #1
+    sta hideGuide
+    lda message
+    cmp #MSG_PHONE
+    bne :+
+    stz msgTime
+:
+    lda #FX_CLICK
+    sta sound
+    jsr arrowLabel
+    jmp mapDraw
+regular:
     lda challenge
     jne mapDraw
     lda freeRide

@@ -82,6 +82,22 @@ def fixture(name, blink):
     d = ImageDraw.Draw(im)
     lamp = 15 if blink else 7
     d.ellipse((0, 11, 15, 15), fill=2)
+    if name == "CALL":
+        d.rectangle((4, 1, 11, 14), 1)
+        d.rectangle((3, 0, 12, 10), 2, outline=1)
+        d.line((4, 1, 11, 1), lamp)
+        d.line((5, 11, 5, 13), 14)
+        d.line((6, 4, 6, 8), 5)
+        d.rectangle((5, 3, 7, 4), 15)
+        d.rectangle((5, 8, 7, 9), 15)
+        for y in (4, 6, 8):
+            d.point((9, y), 14)
+            d.point((10, y), 6)
+        if blink:
+            for x in (1, 14):
+                d.line((x, 2, x, 5), 7)
+                d.point((x, 7), 15)
+        return im
     if name in ("FM", "JAM", "DOCK"):
         d.polygon([(3, 14), (7, 2), (9, 2), (13, 14)], fill=1)
         for y in (8, 11, 14):
@@ -175,7 +191,7 @@ def scene_sheet(tasks):
         for phase in range(2):
             if task.action in ("HIT", "PICKUP", "DROP"):
                 pose = actor(task.tag, phase)
-            elif task.action in ("DISABLE", "FOOT", "PARK"):
+            elif task.action in ("DISABLE", "FOOT", "PARK", "CALL"):
                 pose = fixture(task.tag, phase)
             else:
                 continue

@@ -244,6 +244,11 @@ STORY = [
     ),
 ]
 
+# One public phone for each chapter. These are separate from the places
+# where passengers, targets and the other objectives appear after acceptance.
+PHONES = [(15, 17), (18, 15), (17, 11), (7, 7), (5, 14), (14, 23), (23, 22), (25, 13)]
+CALL = Task("FREE DRIVE   PAYPHONE", "CALL", tag="CALL")
+
 # Standalone jobs share the encounter code and a single countdown per run.
 # Appending them after the end of Story keeps existing save IDs unchanged.
 SIDE_JOBS = [
@@ -276,6 +281,7 @@ KINDS = (
     "DROP",
     "HIT",
     "CHASE",
+    "CALL",
 )
 SPEAKERS = ("KIT", "CAL", "LIN")
 HINTS = {
@@ -291,6 +297,7 @@ HINTS = {
     "DROP": "STOP BY THE LIT DOOR",
     "HIT": "CATCH THE RED TAG. Y FIRE",
     "CHASE": "RAM, FIRE OR TAKE THE VAN",
+    "CALL": "A ANSWER AT THE PAYPHONE",
 }
 
 
@@ -336,6 +343,8 @@ CUES = {
     "UNLOAD": "HOLD B TO UNLOAD",
     "KEEP": "STAY IN THE VAN",
     "NEAR": "CLOSER TO THE DOOR",
+    "RING": "STOP BY THE PAYPHONE",
+    "ANSWER": "A ANSWER PHONE",
 }
 
 
@@ -525,6 +534,11 @@ def build():
         last.append(2 * (len(tasks) - 1))
     table("jobFirst", first)
     table("jobLast", last)
+    assert len(PHONES) == len(STORY) - 1
+    assert all(graph[node(*p)] for p in PHONES)
+    table("callNodes", (node(*p) for p in PHONES))
+    out.append(f"CALL_SCENE = {len(tasks) * 2}")
+    tasks.append((0, CALL))
     for i, (chapter, task) in enumerate(tasks):
         if task.at:
             assert graph[node(*task.at)] and task.tag, task
@@ -552,7 +566,11 @@ def build():
     # identical in the desktop ROM and the web player.
     def keyboard(text):
         keys = {"X": "S", "Y": "A", "B": "Z", "R": "W"}
-        return " ".join(keys.get(word, word) for word in text.split())
+        # Only a leading A is a button. Keep articles such as "a taxi".
+        return " ".join(
+            "X" if i == 0 and word == "A" else keys.get(word, word)
+            for i, word in enumerate(text.split(" "))
+        )
 
     strings("cues", CUES.values(), 22)
     strings("keyCues", (keyboard(c) for c in CUES.values()), 22)

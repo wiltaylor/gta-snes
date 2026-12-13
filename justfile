@@ -63,9 +63,9 @@ browser-test: build
 mesen-test: build
     python3 tests/mesen.py
 
-# Visit all 36 pickups and garages on a controller-driven tour.
-tour: build
-    node tests/explore.mjs
+# Visit all 36 pickups and garages in Free Ride or before the first story call.
+tour mode="free": build
+    node tests/explore.mjs {{quote(mode)}}
 
 # Make a full source release and a standalone static-site archive.
 package: build
