@@ -32,6 +32,9 @@ movePlayer:
     tax
     lda topSpeeds,x
     sta maxSpeed
+    ; Keep the car still for the few frames a passenger crosses the sill.
+    lda doorSide
+    jne @brake
     lda pad
     bit #B_BUTTON
     jne @brake

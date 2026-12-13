@@ -299,4 +299,36 @@ officerPose:   .res COP_END
 doorMeter:     .res 2
 forcedExit:    .res 2
 combatEnd:
+; The route works in intersections. A story actor and the thing the
+; navigator points at can both be anywhere between those intersections.
+scenePage:      .res 2
+sceneUpload:    .res 2
+sceneTask:      .res 2             ; table index, independent of the story save
+sceneStart:
+focusX:         .res 2
+focusY:         .res 2
+spotX:          .res 2
+spotY:          .res 2
+actorX:         .res 2
+actorY:         .res 2
+actorFlip:      .res 2
+actorPhase:     .res 2
+actorTimer:     .res 2
+actorStep:      .res 2
+actorHP:        .res 2
+actorFlash:     .res 2
+walkX:          .res 2
+walkY:          .res 2
+sideX:          .res 2
+sideY:          .res 2
+doorSide:       .res 2
+seatSide:       .res 2
+escapeNode:     .res 2
+runNode:        .res 2
+missionCar:     .res 2
+sceneResult:    .res 2
+sceneCue:       .res 2
+workMeter:      .res 2
+sceneEnd:
 bssEnd:
+.assert bssEnd <= OAM, lderror, "Game variables overlap shadow OAM"

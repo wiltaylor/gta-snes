@@ -5,105 +5,234 @@ from textwrap import wrap
 
 from city import network, node
 from pixels import GLYPHS, OUT, Image, ImageDraw, blocks
+from scenes import scene_sheet
 from sprites import profile
 
 
 @dataclass(frozen=True)
 class Task:
     label: str
+    action: str
     at: tuple = ()
-    action: str = "VISIT"
+    tag: str = ""
     param: int = 0
     timer: int = 0
     heat: int = 0
+    escape: tuple = ()
+    door: str = ""
+    recap: str = ""
 
 
-# Chapter, caller, radio dialogue, driving tip, stages.
+# Keep the eight chapter boundaries and objective numbers stable for old saves.
+# A ride spans two checkpoints. Reloading the second one restores the rider.
 STORY = [
     (
         "LAST FERRY",
         "KIT",
-        "Rook, the last ferry left empty. Your brother Cal went to ask why. He never came home. I found his tape by the cafe. Bring it to my booth.",
-        "D-PAD DRIVE A BOOST X EXIT",
-        [Task("PICK UP CAL'S TAPE", (15, 15)), Task("REACH KIT'S BOOTH", (17, 15))],
-    ),
-    (
-        "DEAD AIR",
-        "CAL",
-        "Kit, roll this if I vanish. Tide bought the patrols. They're clearing the bay. Knock out two radio jammers so the docks can hear you.",
-        "Y PULSE AT EACH MARKER",
+        "Rook, I saw them drag Cal off the ferry. I'm by the park in headphones. Pull up and let me in. I'll tell you the rest on the way to the studio.",
+        "B BRAKE BY ME AND AT FM",
         [
-            Task("Y AT JAMMER ONE", (18, 14), "DISABLE"),
-            Task("Y AT JAMMER TWO", (19, 12), "DISABLE", heat=100),
-            Task("SHAKE THE PATROLS", action="EVADE", heat=80),
+            Task("PICK UP KIT", "PICKUP", (15, 16), "KIT"),
+            Task(
+                "TAKE KIT TO LOW TIDE FM",
+                "DROP",
+                (17, 15),
+                "KIT",
+                door="FM",
+                recap="I'm in. The men who took Cal had badges. Let's talk at the studio.",
+            ),
         ],
     ),
     (
-        "PAPER TRAIL",
-        "LIN",
-        "This is Lin at North Quay. Cal left a ledger in locker 8. Come on foot. My sister at Pine Heights can read the names. Get it there fast.",
-        "X EXIT OR TAKE A CAR",
+        "THE RUNNER",
+        "KIT",
+        "Pike took your brother's tape. He's making a run for the north bridge. Take him out, grab the tape on foot and shut down his jammer.",
+        "RED TAG IS PIKE. Y FIRES",
         [
-            Task("EXIT AT THE LOCKER", (16, 7), "FOOT"),
-            Task("RETURN TO A CAR", action="BOARD"),
-            Task("DELIVER THE LEDGER", (7, 7), timer=65, heat=100),
+            Task("TAKE OUT PIKE", "HIT", (18, 14), "PIKE", param=1, escape=(18, 11)),
+            Task(
+                "Y DISABLE THE JAMMER",
+                "DISABLE",
+                (19, 12),
+                "JAM",
+                heat=60,
+                recap="That's Cal on the tape! I need a clean signal to hear the rest.",
+            ),
+            Task(
+                "SHAKE THE PATROLS",
+                "EVADE",
+                heat=80,
+                recap="Jammer's down. Get the cops off our tail.",
+            ),
+        ],
+    ),
+    (
+        "LOCKER EIGHT",
+        "LIN",
+        "Cal's tape mentions locker 8 at North Quay. Get the ledger out. I'll be at the news desk. Pick me up and we'll get it to the bank.",
+        "X EXIT. HOLD B AT LOCKER",
+        [
+            Task("OPEN LOCKER 8 ON FOOT", "FOOT", (16, 7), "BOX"),
+            Task(
+                "PICK UP LIN",
+                "PICKUP",
+                (17, 6),
+                "LIN",
+                recap="Keep that ledger dry. I'm waiting at the news desk.",
+            ),
+            Task(
+                "GET LIN TO PINE BANK",
+                "DROP",
+                (6, 5),
+                "LIN",
+                timer=65,
+                heat=100,
+                door="BANK",
+                recap="We have the ledger. Let's get it to Pine Bank.",
+            ),
         ],
     ),
     (
         "FALSE ALARM",
         "LIN",
-        "My house is listed as vacant. So is yours. The clerk who signed this is ready to talk. Make a scene while I get her out. Meet on Sunset Key.",
+        "Tide bought the cops. His payroll van is leaving the club. Make a racket, lose the patrols, then wreck or steal that violet van.",
         "RAM CARS OR BREAK PROPS",
         [
-            Task("RAM CARS OR BREAK PROPS", action="SMASH", param=8),
-            Task("LOSE THE HEAT", action="EVADE", heat=140),
-            Task("MEET LIN AT THE CLUB", (6, 12)),
+            Task("STAGE A DIVERSION", "SMASH", param=8),
+            Task(
+                "LOSE THE HEAT",
+                "EVADE",
+                heat=140,
+                recap="Nice diversion. Now lose those flashing lights.",
+            ),
+            Task(
+                "STOP THE PAYROLL VAN",
+                "CHASE",
+                (6, 12),
+                "PAY",
+                escape=(3, 18),
+                recap="Here comes the money. The pay van is leaving the club.",
+            ),
         ],
     ),
     (
         "GHOST CAB",
         "KIT",
-        "The clerk saw Cal at a work camp on Palm Beach. Only cabs get in. There's one waiting south of the club. Pick him up and get him clear.",
+        "Cal's name is on that van's work list. He's at the beach camp. He'll only come out for a taxi. Drop him at the pier before they lock it.",
         "X OUT THEN X BY A CAB",
         [
-            Task("TAKE A YELLOW CAB", (6, 14), "STEAL", 1),
-            Task("STOP CAB FOR CAL", (5, 25), "PARK", 1),
-            Task("GET CAL CLEAR", action="EVADE", heat=240),
+            Task("STEAL A TAXI", "STEAL", (6, 14), "CAB", param=1),
+            Task(
+                "PICK UP CAL IN A TAXI",
+                "PICKUP",
+                (5, 25),
+                "CAL",
+                param=1,
+                recap="Take that cab down to the beach camp. Cal's in a red cap.",
+            ),
+            Task(
+                "GET CAL TO THE PIER",
+                "DROP",
+                (13, 23),
+                "CAL",
+                param=1,
+                timer=65,
+                heat=210,
+                door="PIER",
+                recap="You've got Cal! The pier gates are about to close.",
+            ),
         ],
     ),
     (
         "UNDER TOW",
         "CAL",
-        "Rook! You came. Tide plans to sink the ferry and blame a bad pump. Cut the two locks at Old Harbor and restart the pump at Shipbreak.",
-        "Y PULSE AT EACH LOCK",
+        "They cut the pumps to sink our ferry. Pop the lock. Stop Keel before he gets to his boat. Start the pump by hand, then power up the dock.",
+        "Y LOCK. B REPAIR ON FOOT",
         [
-            Task("CUT THE WEST LOCK", (14, 24), "DISABLE", timer=75),
-            Task("CUT THE EAST LOCK", (19, 24), "DISABLE", timer=42, heat=150),
-            Task("RESTART THE PUMP", (22, 22), "DISABLE", timer=38, heat=100),
-            Task("REACH THE DRY DOCK", (24, 23), timer=30),
+            Task("Y OPEN THE HARBOR LOCK", "DISABLE", (14, 24), "LOCK", timer=75),
+            Task(
+                "TAKE OUT KEEL",
+                "HIT",
+                (19, 24),
+                "KEEL",
+                timer=55,
+                heat=80,
+                escape=(19, 27),
+                recap="Keel cut the pumps and ran. His boat is waiting.",
+            ),
+            Task(
+                "FIX THE PUMP ON FOOT",
+                "FOOT",
+                (22, 23),
+                "PUMP",
+                timer=55,
+                recap="Water's past my knees. Get the pump running!",
+            ),
+            Task(
+                "Y POWER THE DRY DOCK",
+                "DISABLE",
+                (24, 23),
+                "DOCK",
+                timer=35,
+                recap="The water's going down. Bring the power back up.",
+            ),
         ],
     ),
     (
         "INSIDE JOB",
         "LIN",
-        "The ferry floats. We need the order that put it under. Use a patrol car to cross the gate at Iron Point, then walk into Tide's archive.",
-        "X NEAR A PATROL CAR",
+        "The ferry floats. Let's find out who signed the order. Stop a patrol car at the gate scanner, then slip inside and crack the archive safe.",
+        "STOP A CRUISER AT GATE",
         [
-            Task("TAKE A PATROL CAR", (23, 21), "STEAL", 3),
-            Task("PATROL TO IRON POINT", (25, 15), "PARK", 3),
-            Task("WALK TO THE ARCHIVE", (26, 15), "FOOT"),
-            Task("ESCAPE WITH THE ORDER", action="EVADE", heat=250),
+            Task("TAKE A PATROL CAR", "STEAL", (23, 21), "COP", param=3),
+            Task(
+                "SCAN CRUISER AT GATE",
+                "PARK",
+                (25, 15),
+                "GATE",
+                param=3,
+                recap="That cruiser has a badge reader. Try the gate scanner.",
+            ),
+            Task(
+                "CRACK SAFE ON FOOT",
+                "FOOT",
+                (26, 15),
+                "SAFE",
+                recap="They bought it. The signed order is in the archive safe.",
+            ),
+            Task(
+                "ESCAPE WITH THE ORDER",
+                "EVADE",
+                heat=250,
+                recap="You have Tide's signature. Get out of Iron Point.",
+            ),
         ],
     ),
     (
         "OPEN CHANNEL",
         "KIT",
-        "That's Tide's seal on the order! Feed it to the Skyport antenna. Keep the patrols busy while I patch us in. Then light up the FM tower.",
-        "A BOOST    Y PULSE",
+        "That's Tide's seal! His mobile jammer is headed for Skyport. Stop the van. Keep the cops busy while I patch us in. Then light up the FM tower.",
+        "RAM OR STEAL THE VAN",
         [
-            Task("REACH THE ANTENNA", (23, 7), timer=70, heat=180),
-            Task("KEEP THE LINE OPEN", action="SURVIVE", timer=24, heat=420),
-            Task("Y AT THE FM TOWER", (15, 16), "DISABLE", timer=90, heat=250),
+            Task(
+                "STOP THE JAMMER VAN", "CHASE", (23, 7), "JAM", timer=80, heat=140, escape=(27, 4)
+            ),
+            Task(
+                "KEEP THE LINE OPEN",
+                "SURVIVE",
+                timer=24,
+                heat=420,
+                recap="I can hear you now! Give me a few seconds to get us on air.",
+            ),
+            Task(
+                "Y GO LIVE AT FM",
+                "DISABLE",
+                (15, 15),
+                "FM",
+                timer=90,
+                heat=250,
+                recap="We're live. Get to the tower and make sure the whole town hears this.",
+            ),
         ],
     ),
     (
@@ -115,18 +244,98 @@ STORY = [
     ),
 ]
 
-KINDS = ("VISIT", "DISABLE", "FOOT", "BOARD", "EVADE", "SMASH", "STEAL", "PARK", "SURVIVE")
+# Standalone jobs share the encounter code and a single countdown per run.
+# Appending them after the end of Story keeps existing save IDs unchanged.
+SIDE_JOBS = [
+    [
+        (0, Task("PICK UP KIT", "PICKUP", (15, 16), "KIT")),
+        (0, Task("TAKE KIT TO THE CAFE", "DROP", (14, 15), "KIT", door="CAFE")),
+        (2, Task("PICK UP LIN", "PICKUP", (15, 14), "LIN")),
+        (2, Task("TAKE LIN TO THE NEWS", "DROP", (17, 6), "LIN", door="NEWS")),
+    ],
+    [
+        (1, Task("TAKE OUT REX", "HIT", (15, 15), "REX", escape=(12, 15))),
+        (1, Task("TAKE OUT DAX", "HIT", (17, 14), "DAX", heat=110, escape=(19, 13))),
+    ],
+    [
+        (3, Task("STEAL THE VAN INTACT", "CHASE", (15, 15), "VAN", param=1, escape=(19, 13))),
+        (3, Task("GET THE VAN TO THE YARD", "PARK", (13, 16), "YARD", param=2, heat=185)),
+    ],
+]
+
+KINDS = (
+    "NONE",
+    "DISABLE",
+    "FOOT",
+    "PICKUP",
+    "EVADE",
+    "SMASH",
+    "STEAL",
+    "PARK",
+    "SURVIVE",
+    "DROP",
+    "HIT",
+    "CHASE",
+)
 SPEAKERS = ("KIT", "CAL", "LIN")
 HINTS = {
-    "VISIT": "FOLLOW THE GREEN ARROW",
-    "DISABLE": "Y PULSE BESIDE THE TARGET",
-    "FOOT": "X TO EXIT THEN WALK IN",
-    "BOARD": "X NEAR A VEHICLE",
+    "NONE": "",
+    "DISABLE": "Y PULSE BY THE DEVICE",
+    "FOOT": "X EXIT. HOLD B BESIDE IT",
+    "PICKUP": "BRAKE B BY THEM AND WAIT",
     "EVADE": "OUTRUN THEM AND LAY LOW",
-    "SMASH": "RAM OR USE Y TO WRECK",
+    "SMASH": "RAM CARS OR BREAK PROPS",
     "STEAL": "X EXIT THEN X TO TAKE",
-    "PARK": "HOLD B TO STOP AT TARGET",
+    "PARK": "HOLD B AT THE SCANNER",
     "SURVIVE": "KEEP DRIVING UNTIL ZERO",
+    "DROP": "STOP BY THE LIT DOOR",
+    "HIT": "CATCH THE RED TAG. Y FIRE",
+    "CHASE": "RAM, FIRE OR TAKE THE VAN",
+}
+
+
+# Top line of the street HUD. The right eight cells are the speedometer,
+# the travel mode or a progress gauge. The objective below stays visible.
+CUES = {
+    "NONE": "",
+    "STOP": "B BRAKE BESIDE ME",
+    "CLOSE": "PULL UP BESIDE ME",
+    "FOOT": "GET IN A CAR",
+    "TAXI": "CAL NEEDS A TAXI",
+    "COP": "NEED A PATROL CAR",
+    "WAIT": "WAIT FOR ME!",
+    "IN": "GETTING IN",
+    "OUT": "GETTING OUT",
+    "HOME": "PASSENGER SAFE",
+    "ARRIVE": "B STOP BY THE DOOR",
+    "BACK": "GO BACK FOR YOUR RIDER",
+    "BOARD": "KIT ON BOARD",
+    "LIN_IN": "LIN ON BOARD",
+    "CAL_IN": "CAL ON BOARD",
+    "KIT": "KIT: THEY HAD A BADGE",
+    "LIN": "LIN: THEY KNOW OUR CAR",
+    "CAL": "CAL: YOU CAME BACK!",
+    "WALK": "X EXIT. GET CLOSE",
+    "CLOSER": "WALK UP TO IT",
+    "USE": "HOLD B TO OPEN",
+    "FIX": "HOLD B TO REPAIR",
+    "SCAN": "HOLD B TO SCAN",
+    "PULSE": "Y PULSE NOW",
+    "EQUIP": "R SELECT PULSE",
+    "RUN": "HE IS GETTING AWAY!",
+    "DOWN": "TARGET DOWN",
+    "TAPE": "X EXIT FOR THE TAPE",
+    "GET": "WALK OVER THE TAPE",
+    "VAN": "RAM, WRECK OR STEAL",
+    "BROKE": "VAN STOPPED",
+    "TAKE": "X EXIT THEN X TO TAKE",
+    "LIFT": "X OUT THEN X TO STEAL",
+    "CATCH": "X TAKE THE VAN",
+    "CAFE": "KIT: COFFEE FIRST!",
+    "NEWS": "LIN: LATE FOR THE SHOW",
+    "UNLOAD": "HOLD B TO UNLOAD",
+    "KEEP": "STAY IN THE VAN",
+    "NEAR": "CLOSER TO THE DOOR",
 }
 
 
@@ -291,14 +500,45 @@ def build():
     tasks = [(i, s) for i, chapter in enumerate(STORY) for s in chapter[4]]
     for n, key in enumerate(KINDS):
         out.append(f"JOB_{key} = {2 * n}")
+    for n, key in enumerate(CUES):
+        out.append(f"CUE_{key} = {2 * n}")
     graph = network()[1]
-    for _, task in tasks:
-        if task.at:
-            assert graph[node(*task.at)], task
+    assert len(tasks) == 25
     out.append(f"FINISH = {len(tasks) * 2}")
+    # Radio calls for saves made between two objectives of one chapter.
+    table("recaps", (f"recap{i}" if s.recap else 0 for i, (_, s) in enumerate(tasks)))
+    for i, (chapter, task) in enumerate(tasks):
+        assert bool(task.recap) == (i > 0 and tasks[i - 1][0] == chapter)
+        if task.recap:
+            out.append(f"recap{i}:")
+            lines = wrap(task.recap.upper(), width=26)
+            assert len(lines) <= 3, task
+            for line in lines:
+                assert all(c in GLYPHS for c in line), line
+                out.append(f'    .asciiz "{line}"')
+            out.append("    .byte 0")
+    first = []
+    last = []
+    for side_job in SIDE_JOBS:
+        first.append(2 * len(tasks))
+        tasks.extend(side_job)
+        last.append(2 * (len(tasks) - 1))
+    table("jobFirst", first)
+    table("jobLast", last)
+    for i, (chapter, task) in enumerate(tasks):
+        if task.at:
+            assert graph[node(*task.at)] and task.tag, task
+        if task.escape:
+            assert graph[node(*task.escape)] and task.action in ("HIT", "CHASE"), task
+        if task.action == "DROP":
+            caller, previous = tasks[i - 1]
+            assert caller == chapter and previous.action == "PICKUP" and previous.tag == task.tag
+            assert task.door
+    scene_sheet([s for _, s in tasks])
     table("chapterTable", (2 * i for i, s in tasks))
     table("taskTypes", (KINDS.index(s.action) * 2 for _, s in tasks))
     table("taskGoals", (node(*s.at) if s.at else 0 for _, s in tasks))
+    table("escapeGoals", (node(*s.escape) if s.escape else 0 for _, s in tasks))
     table("taskParams", (s.param for _, s in tasks))
     table("taskSeconds", (s.timer for _, s in tasks))
     table("taskHeat", (s.heat for _, s in tasks))
@@ -311,12 +551,11 @@ def build():
     # Only the captions change. The objectives and controller masks are
     # identical in the desktop ROM and the web player.
     def keyboard(text):
-        if text == "D-PAD DRIVE A BOOST X EXIT":
-            return "ARROWS MOVE X BOOST S EXIT"
-        # Only "A BOOST" is a button prompt. Leave articles as written.
-        keys = {"X": "S", "Y": "A", "B": "Z"}
-        return " ".join(keys.get(word, word) for word in text.split()).replace("A BOOST", "X BOOST")
+        keys = {"X": "S", "Y": "A", "B": "Z", "R": "W"}
+        return " ".join(keys.get(word, word) for word in text.split())
 
+    strings("cues", CUES.values(), 22)
+    strings("keyCues", (keyboard(c) for c in CUES.values()), 22)
     strings("keyTasks", (keyboard(s.label) for _, s in tasks), 23)
     strings("keyTips", (keyboard(c[3]) for c in STORY), 26)
     strings("keyHelp", (keyboard(HINTS[k]) for k in KINDS), 26)

@@ -4,14 +4,21 @@ RECORDS = SAVE+80
 RALLY   = 2
 PILEUP  = 4
 HOTSEAT = 6
+CABRUN  = 8
+BOUNTY  = 10
+LIFT    = 12
+JOB_SECONDS = 90
 
 .segment "RODATA"
 gates: .word 9*32+16, 7*32+9, 12*32+8, 18*32+11, 21*32+14, 22*32+21
 gateEnd:
-challengeNames: .word rallyName, pileName, seatName
-rallyName: .asciiz "BRIDGE RUN"
-pileName:  .asciiz "PILEUP"
-seatName:  .asciiz "HOT SEAT"
+challengeNames: .word rallyName, pileName, seatName, cabRunName, bountyName, liftName
+rallyName:  .asciiz "BRIDGE RUN"
+pileName:   .asciiz "PILEUP"
+seatName:   .asciiz "HOT SEAT"
+cabRunName: .asciiz "NIGHT SHIFT"
+bountyName: .asciiz "DOUBLE BOUNTY"
+liftName:   .asciiz "CLEAN LIFT"
 
 .segment "CODE"
 .a16
@@ -43,64 +50,100 @@ valid:
     jsr panel
     put 3,3,"SIDE JOBS",MINT
     put 20,3,"LOW TIDE",DIM
-    put 6,6,"BRIDGE RUN",CREAM
-    put 6,8,"PILEUP",CREAM
-    put 6,10,"HOT SEAT",CREAM
-    put 3,19,"PERSONAL BEST",DIM
+    ldx #0
+list:
+    phx
+    txa
+    xba
+    lsr
+    lsr
+    clc
+    adc #64*5+12
+    tay
+    lda challengeNames,x
+    ldx #CREAM
+    jsr print
+    plx
+    inx
+    inx
+    cpx #LIFT
+    bcc list
+    put 3,21,"PERSONAL BEST",DIM
     controlTip 3,23,"A START JOB    B CANCEL","X START JOB    Z CANCEL",MINT
     jmp jobsDraw
 .endproc
 
 .proc jobsDraw
     lda #CREAM|32
-    sta HUD+64*6+6
-    sta HUD+64*8+6
-    sta HUD+64*10+6
+    .repeat 6, I
+        sta HUD+64*(5+2*I)+6
+    .endrepeat
     lda challenge
     xba
     lsr
     lsr
     tax
     lda #MINT|'>'
-    sta HUD+64*4+6,x
+    sta HUD+64*3+6,x
     ldx #50
     lda #CREAM|32
 erase:
-    sta HUD+64*14+6,x
-    sta HUD+64*15+6,x
-    sta HUD+64*16+6,x
+    sta HUD+64*17+6,x
+    sta HUD+64*18+6,x
+    sta HUD+64*19+6,x
     dex
     dex
     bpl erase
     jsr readBest
     lda best
     beq none
-    decimal best,3,20,19,GOLD
+    decimal best,3,20,21,GOLD
     bra units
 none:
-    put 20,19,"---",GOLD
+    put 20,21,"---",GOLD
 units:
     lda challenge
     cmp #PILEUP
-    beq crashes
-    put 24,19,"SEC  ",DIM
+    jeq crashes
+    put 24,21,"SEC  ",DIM
     lda challenge
+    cmp #CABRUN
+    jeq fares
+    cmp #BOUNTY
+    jeq bounty
+    cmp #LIFT
+    jeq intercept
     cmp #RALLY
-    bne sirens
-    put 3,14,"CROSS SIX BRIDGES IN 99",SKY|$80
-    put 3,15,"SECONDS. HIT EVERY GATE",SKY|$80
-    put 3,16,"TO SET A TIME.",SKY|$80
+    jne sirens
+    put 3,17,"CROSS SIX BRIDGES IN 99",SKY|$80
+    put 3,18,"SECONDS. HIT EVERY GATE",SKY|$80
+    put 3,19,"TO SET A TIME.",SKY|$80
     rts
 crashes:
-    put 24,19,"HITS ",DIM
-    put 3,14,"45 SECONDS TO RAM CARS",SKY|$80
-    put 3,15,"AND STREET PROPS. BOOST",SKY|$80
-    put 3,16,"AND PULSE FOR BIG HITS.",SKY|$80
+    put 24,21,"HITS ",DIM
+    put 3,17,"45 SECONDS TO RAM CARS",SKY|$80
+    put 3,18,"AND STREET PROPS. BOOST",SKY|$80
+    put 3,19,"AND PULSE FOR BIG HITS.",SKY|$80
     rts
 sirens:
-    put 3,14,"START AT FIVE STARS.",SKY|$80
-    put 3,15,"SURVIVE AS LONG AS YOU",SKY|$80
-    put 3,16,"CAN WITHOUT A REPAIR.",SKY|$80
+    put 3,17,"START AT FIVE STARS.",SKY|$80
+    put 3,18,"SURVIVE AS LONG AS YOU",SKY|$80
+    put 3,19,"CAN WITHOUT A REPAIR.",SKY|$80
+    rts
+fares:
+    put 3,17,"TWO FARES IN 90 SECONDS.",SKY|$80
+    put 3,18,"STOP BY KIT, THEN LIN.",SKY|$80
+    put 3,19,"DROP EACH AT A LIT DOOR.",SKY|$80
+    rts
+bounty:
+    put 3,17,"REX AND DAX ARE RUNNING.",SKY|$80
+    put 3,18,"TAKE BOTH OUT BEFORE",SKY|$80
+    put 3,19,"THEY LEAVE THE DISTRICT.",SKY|$80
+    rts
+intercept:
+    put 3,17,"BUMP THE VAN. STEAL IT.",SKY|$80
+    put 3,18,"STAY IN IT AND UNLOAD",SKY|$80
+    put 3,19,"AT THE YARD IN 90 SEC.",SKY|$80
     rts
 .endproc
 
@@ -116,7 +159,7 @@ move:
     dec challenge
     dec challenge
     bne click
-    lda #HOTSEAT
+    lda #LIFT
     sta challenge
     bra click
 down:
@@ -125,7 +168,7 @@ down:
     inc challenge
     inc challenge
     lda challenge
-    cmp #HOTSEAT+2
+    cmp #LIFT+2
     bcc click
     lda #RALLY
     sta challenge
@@ -165,6 +208,16 @@ wait:
     rts
 headingNorth:
     stz heading
+    cmp #CABRUN
+    bcc normal
+    lda #16*256+99
+    sta py
+    lda challenge
+    cmp #CABRUN
+    bne normal
+    inc vehicle
+    inc paint
+normal:
     lda #5120
     ldx challenge
     cpx #PILEUP
@@ -185,6 +238,20 @@ headingNorth:
     lda #FX_CLICK
     sta sound
     lda challenge
+    cmp #CABRUN
+    bcc classic
+    ; First and last objective of this timed run, independent of Story.
+    sec
+    sbc #CABRUN
+    tax
+    lda jobLast,x
+    sta gate
+    lda #JOB_SECONDS
+    sta seconds
+    lda jobFirst,x
+    tax
+    jmp startTask
+classic:
     cmp #RALLY
     bne crash
     lda gates
@@ -207,8 +274,62 @@ chase:
     jmp notify
 .endproc
 
+; The clock spans all pickups, drop-offs or targets. A failed encounter
+; never counts as a time. A restart reruns the whole side job.
+.proc timedRun
+    lda health
+    jeq jobFailed
+    ; Clean Lift is a delivery of this particular van. A theft followed
+    ; by a car swap or police extraction loses the cargo.
+    lda challenge
+    cmp #LIFT
+    bne clock
+    lda job
+    cmp #JOB_PARK
+    beq keep
+    lda actorPhase
+    cmp #2
+    bne clock
+keep:
+    lda walking
+    beq clock
+    lda #5
+    sta sceneResult
+    jmp jobFailed
+clock:
+    dec ticks
+    bne result
+    lda #60
+    sta ticks
+    dec seconds
+    jeq jobFailed
+result:
+    lda sceneResult
+    beq done
+    cmp #1
+    jne jobFailed
+    ldx sceneTask
+    cpx gate
+    beq finish
+    lda #FX_CHIME
+    sta sound
+    inx
+    inx
+    jmp startTask
+finish:
+    lda #JOB_SECONDS+1
+    sec
+    sbc seconds
+    sta score
+    jmp jobResult
+done:
+    rts
+.endproc
+
 .proc challengeTick
     lda challenge
+    cmp #CABRUN
+    jcs timedRun
     cmp #PILEUP
     bne damage
     lda score
@@ -331,13 +452,17 @@ jobFailed:
     beq success
     bcc faster
     lda challenge
-    cmp #RALLY
-    beq success
-    bra newBest
+    cmp #PILEUP
+    beq newBest
+    cmp #HOTSEAT
+    beq newBest
+    bra success
 faster:
     lda challenge
-    cmp #RALLY
-    bne success
+    cmp #PILEUP
+    beq success
+    cmp #HOTSEAT
+    beq success
 newBest:
     lda score
     sta best
@@ -362,7 +487,23 @@ cue:
     jsr print
     lda failed
     beq completed
+    lda sceneResult
+    cmp #3
+    beq escaped
+    cmp #4
+    beq destroyed
+    cmp #5
+    beq lost
     put 3,8,"DID NOT FINISH",RED
+    bra tally
+escaped:
+    put 3,8,"TARGET GOT AWAY",RED
+    bra tally
+destroyed:
+    put 3,8,"VAN DESTROYED",RED
+    bra tally
+lost:
+    put 3,8,"YOU LOST THE VAN",RED
     bra tally
 completed:
     lda recordSet

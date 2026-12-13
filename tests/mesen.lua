@@ -1,7 +1,7 @@
 -- Drive a second SNES implementation through the same cartridge by controller.
 -- The harness injects the linker symbol table and a resume flag above this code.
-local function word(key)
-    return emu.read16(address[key], emu.memType.snesWorkRam, false)
+local function word(key,slot)
+    return emu.read16(address[key]+2*(slot or 0), emu.memType.snesWorkRam, false)
 end
 
 local frame, stage, changed, through, peak = 0, -1, 0, nil, 0
@@ -29,26 +29,61 @@ local function follow(target, pad)
     pad.a = (word("nitro")>40 or word("boosting")>0) and target~=node
 end
 
+local function steer(dx,dy,pad)
+    if math.abs(dx)>math.abs(dy) then pad[dx>0 and "right" or "left"]=true
+    else pad[dy>0 and "down" or "up"]=true end
+end
+
+local function pulse(pad)
+    if word("weapon")~=0 then pad.r=frame%8==0
+    else pad.y=word("reload")==0 end
+end
+
 local function drive(pad)
-    local job,goal = word("job"),word("goal")
+    local job,goal,phase=word("job"),word("goal"),word("actorPhase")
     local walking=word("walking")~=0
-    local dx,dy=offset(goal)
-    local r=math.max(math.abs(dx),math.abs(dy))
+    local tx,ty=offset(goal)
+    local r=math.max(math.abs(tx),math.abs(ty))
+    local x,y=word("px"),word("py")
+    local dx,dy=word("focusX")-x,word("focusY")-y
+    local d=math.max(math.abs(dx),math.abs(dy))
     local tap=frame%8==0
+    local tape=job==20 and phase==2 and word("stepCount")>0
+    if (job==4 or tape) and d<85 then
+        if walking then
+            if d<=17 then pad.b=true else steer(dx,dy,pad) end
+            return
+        end
+        if d<46 then pad.x=tap pad.b=not tap return end
+    elseif job==12 then
+        if r<(walking and 12 or 28) and tap then pad.x=true return end
+    elseif walking then
+        local nearest,bx,by=100000,nil,nil
+        for i=12,13 do
+            if word("carMode",i)~=0 then
+                local a,b=word("carX",i)-x,word("carY",i)-y
+                local distance=math.abs(a)+math.abs(b)
+                if distance<nearest then nearest,bx,by=distance,a,b end
+            end
+        end
+        if bx then steer(bx,by,pad) end
+        pad.x=tap
+        return
+    end
     if job==8 or job==10 or job==16 then
-        if walking and tap then pad.x=true return end
         local node=word("nearNode")
         if not through or through==node then through=node==494 and 539 or 494 end
         follow(through,pad)
-        pad.y=job~=8 and word("reload")==0
-    elseif job==6 then pad.x=walking and tap
-    elseif job==12 and r<(walking and 10 or 29) and tap then pad.x=true
-    elseif job==14 and r<27 then pad.b=true
-    else
-        follow(goal,pad)
-        if job==2 and r<32 and word("reload")==0 then pad.y=true end
-        if job==4 and not walking and r<26 and tap then pad.x=true end
-    end
+        if job~=8 then pulse(pad) end
+    elseif job==12 then follow(goal,pad)
+    elseif job==20 or job==22 then
+        if phase==2 then pad.b=true return end
+        if d<80 then steer(dx,dy,pad) else follow(goal,pad) end
+        if math.abs(dx)+math.abs(dy)<54 then pulse(pad) end
+    elseif job==2 and d<49 then pad.b=true pulse(pad)
+    elseif (job==6 or job==18 or job==14) and d<50 then pad.b=true
+    elseif word("nearNode")==goal and r<64 then steer(dx,dy,pad)
+    else follow(goal,pad) end
 end
 
 local function input()

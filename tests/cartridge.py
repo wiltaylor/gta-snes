@@ -8,7 +8,7 @@ from struct import unpack_from
 
 sys.path.insert(0, "art")
 from city import GARAGES, SOLID, STEP, TAPES, W, network, node
-from story import STORY
+from story import SIDE_JOBS, STORY
 
 rom = Path("web/hotwire-bay.sfc").read_bytes()
 assert len(rom) == 4 * 1024 * 1024
@@ -23,6 +23,16 @@ assert len(Path("build/turns.chr").read_bytes()) == 5 * 16 * 512
 assert len(Path("build/rook.chr").read_bytes()) == 5 * 3 * 8 * 512
 assert len(Path("build/mapdots.chr").read_bytes()) == 4 * 32
 assert rom[0x50000:0x5F000] == Path("build/rook.chr").read_bytes()
+tasks = [task for chapter in STORY for task in chapter[4]]
+assert len(tasks) == 25
+tasks.extend(task for job in SIDE_JOBS for _, task in job)
+scenes = Path("build/scenes.chr").read_bytes()
+assert 0x8000 + len(tasks) * 512 == len(scenes) <= 65536
+assert rom[0xB0000 : 0xB0000 + len(scenes)] == scenes
+for side, base in (("left", 0xC0000), ("right", 0xD0000)):
+    doors = Path(f"build/{side}.chr").read_bytes()
+    assert len(doors) == 5 * 16 * 512
+    assert rom[base : base + len(doors)] == doors
 tile_count = Path("build/city.chr").stat().st_size // 32
 assert 0 < tile_count <= 1024
 terrain = array("H", rom[0x200000:])
@@ -32,8 +42,22 @@ assert len(terrain) == W * W and all((v & 1023) < tile_count for v in terrain)
 lots, graph, bridges = network()
 nodes = {i for i, v in enumerate(graph) if v}
 routes = rom[0x100000:0x200000]
-wanted = {node(*task.at) for chapter in STORY for task in chapter[4] if task.at}
+wanted = {node(*point) for task in tasks for point in (task.at, task.escape) if point}
 assert wanted | {node(*loc) for loc in GARAGES + TAPES} <= nodes
+# Tagged characters and objects must be reachable on the sidewalk. The
+# doors along the face of the building use a different horizontal offset.
+for i, task in enumerate(tasks):
+    if not task.at:
+        continue
+    assert any(scenes[i * 512 : i * 512 + 256]), task
+    assert any(scenes[0x8000 + i * 512 : 0x8100 + i * 512]), task
+    if task.action in ("CHASE", "STEAL"):
+        continue
+    x = task.at[0] * 256 + (56 if task.door else 36)
+    y = task.at[1] * 256 + 36
+    assert not terrain[y // 8 * W + x // 8] & SOLID, task
+    if task.door:
+        assert terrain[(y + 12) // 8 * W + x // 8] & SOLID, task
 # Route graph and terrain must agree, including the actual drivable width
 # of the bridges. Check all six interior tiles across both travel lanes.
 for i in nodes:

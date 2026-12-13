@@ -38,22 +38,21 @@ ready:
     put 22,10,"+ REPAIR",CREAM
     put 22,12,"- BRIDGE",GOLD
     controlTip 22,22,"B BACK","Z BACK",DIM
+    lda job
+    bne task
     ldx challenge
-    beq standard
+    jeq sandbox
     lda challengeNames-2,x
     ldx #MINT
     ldy #64*25+2
     jsr print
     put 22,16,"SIDE JOB",DIM
     jmp mapDraw
-standard:
-    lda freeRide
-    bne sandbox
+task:
     put 22,16,"FOLLOW",DIM
     put 22,17,"THE",DIM
     put 22,18,"ROUTE",DIM
-    ldx stage
-    chooseText taskLabels,keyTasks
+    jsr currentTask
     ldx #MINT
     ldy #64*25+2
     jsr print

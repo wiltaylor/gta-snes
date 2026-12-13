@@ -14,8 +14,8 @@ just run
 
 This serves the included cartridge and browser emulator on your computer and opens the game. If a browser doesn't open, follow the address printed in the terminal. Leave that terminal running and press Ctrl+C to stop the server.
 
-- **Story** — Press Enter at the title and again after the first radio call. Drive north to the mint ring, then follow the arrow to Kit's booth.
-- **Free Ride** — Choose it with the arrows or tap its name. Explore, collect 27 mixtapes and set routes on the map. Open the pause menu for three replayable side jobs.
+- **Story** — Press Enter at the title and again after the first radio call. Drive a little north toward Kit, then hold **Z** to stop beside her. When her portrait appears, follow the arrow to Low Tide FM. Stop by the studio door and watch her go in. [Watch the first ride](https://wiltaylor.github.io/gta-snes/assets/first-fare.mp4).
+- **Free Ride** — Choose it with the arrows or tap its name. Explore, collect 27 mixtapes or pause and choose **Side Jobs** for six replayable challenges.
 - **Desktop emulator** — Open [hotwire-bay.sfc](web/hotwire-bay.sfc) in an SNES emulator. `just native` launches Mesen, or use `just native /path/to/emulator`.
 
 The browser runs the same 4 MiB NTSC HiROM cartridge you can download. The site includes the emulator, ROM, artwork, sound and fonts. No account, build step or external asset server is needed to play.
@@ -31,7 +31,7 @@ Click or touch the SNES buttons, drag the D-pad to steer, or use a keyboard or s
 | Steer, walk or move through menus | Arrows | D-pad |
 | Fire or use the shock pulse | A | Y |
 | Exit, enter or steal a car | S | X |
-| Brake, aim on foot or go back | Z | B |
+| Brake, aim on foot, interact or go back | Z | B |
 | Boost, sprint or confirm | X | A |
 | Switch station or turn the radio off | Q | L |
 | Cycle weapons | W | R |
@@ -39,6 +39,24 @@ Click or touch the SNES buttons, drag the D-pad to steer, or use a keyboard or s
 | Start, read a call or pause | Enter | Start |
 
 The web player also uses **P** to pause emulation and **F** for fullscreen. Its toolbar has volume, mute, reset and CRT scanlines. Reset returns to the title. Opening Controls pauses emulation while you read.
+
+### Story jobs
+
+**Passengers.** Pull up next to a waving passenger and come to a full stop. They walk over, open a door and climb inside. Pull away too soon and they return to the curb. If you leave the car during the ride, even when an officer pulls you out, the passenger waits by the car. The arrow guides you back to them. Cal will only board a taxi.
+
+<p align="center">
+  <img width="48%" src="docs/pickup.png" alt="Kit in headphones waving beside the park">
+  <img width="48%" src="docs/dropoff.png" alt="Kit walking from the car to the open door of Low Tide FM">
+</p>
+
+**Pursuits.** A red name tag moves with the target. Pike runs for the bridge and Keel heads for his boat. Catch them before they escape. Pike drops a cassette where he falls. Get out and walk over it to recover the recording. The violet payroll and jammer vans can be stopped by wrecking them or stealing them.
+
+**Street equipment.** Step out and walk up to the locker, pump or safe. Hold **Z** on the keyboard or **B** on the controller until the bar fills. For the gate scanner, stay in a patrol car. Some devices need the shock pulse. The dashboard tells you which action to use, and pausing gives you a hint.
+
+<p align="center">
+  <img width="48%" src="docs/runner.png" alt="Pike running north with a red name tag and a health bar">
+  <img width="48%" src="docs/van.png" alt="The marked violet payroll van on the move">
+</p>
 
 ### Changing cars
 
@@ -67,9 +85,9 @@ Officers can park, get out and fire back. If you stop, watch for **DOOR! DRIVE!*
 - **Traffic.** Bumping another car slows you down and pushes it away, even with boost. Light nudges are harmless. Hard impacts draw attention and count toward Pileup and the story diversion. Use the pulse to wreck vehicles.
 - **Pedestrians.** Hitting a pedestrian with a moving car knocks them down, slows the car and alerts the police. These collisions award no cash or points.
 - **Heat.** Breaking roadside objects, stealing a car, firing and using the pulse attract police. Up to five patrol cars can join the [pursuit](docs/pursuit.png). Take turns, boost to gain distance and avoid fresh trouble to cool down.
-- **Navigation.** The mint arrow guides you along roads to the target ring. The map shows 574 blocks across nine districts and 28 bridges. In Free Ride, move the cursor to a crossing and confirm to set a waypoint. Press **S** on the keyboard or **X** on an SNES pad to clear it. The map and pause menu stop the mission clock.
+- **Navigation.** The mint arrow follows the roads to your current job. The map shows 574 blocks across nine districts and 28 bridges. In Free Ride, move the cursor to a crossing and confirm to set an optional route. Press **S** on the keyboard or **X** on an SNES pad to clear it. The map and pause menu freeze the action and the mission clock.
 - **Garages.** Drive over a mint + for a free repair. Hold the brake while stopped there to shop. Select a vehicle with left and right, change paint with up and down, then confirm to pay and clear the heat. Shopping is closed during side jobs and the final timed pursuit.
-- **Story.** Pause for a hint about the current objective. When asked to park, hold the brake inside the ring. If you get stuck, use Retry in the pause menu.
+- **Retries.** Pause and choose **Retry** to restart the current Story objective. After a failed chase, press Enter or Start to try again.
 
 <p align="center">
   <img width="48%" src="docs/radio.png" alt="Kit's first radio call on Low Tide FM">
@@ -80,17 +98,20 @@ The [illustrated street guide](web/assets/streets.png) shows all nine districts,
 
 ### Side jobs
 
-Choose **Free Ride → Start → Side Jobs**. Each job starts in a fresh coupe. Finish or end a job to return to where you left Free Ride.
+Choose **Free Ride → Start → Side Jobs**. Each run starts with its own vehicle. Finish or end a job to return to where you left Free Ride. A new personal best pays $2,500.
 
 | Job | Goal |
 | --- | --- |
 | Bridge Run | Cross six bridges and reach all six gates within 99 seconds. Quickest finish wins. |
 | Pileup | Ram or wreck vehicles and break roadside props for 45 seconds. |
 | Hot Seat | Survive a five-star pursuit at night with no garage repairs. |
+| Night Shift | Drive two fares in 90 seconds. Take Kit to the café, then get Lin to the news desk. |
+| Double Bounty | Take out Rex and Dax before either runner escapes. The clock runs through both pursuits. |
+| Clean Lift | Bump the moving van to slow it down, steal it intact and stay in it. Get to the yard and hold the brake to unload. |
 
 ### Saving
 
-Each completed story objective saves a checkpoint to cartridge battery RAM. Choose **Resume** at the title to continue. After the ending, Resume opens Free Ride. New asks before starting over, and completing a new objective replaces the old checkpoint.
+Each completed story objective saves a checkpoint to cartridge battery RAM. Choose **Resume** at the title to continue. A pickup saves the ride with the passenger already on board. Earlier versions' saves resume at the matching objective in the updated story. After the ending, Resume opens Free Ride. **New** asks before starting over, and completing a new objective replaces the old checkpoint.
 
 Side job records save separately. Regular Free Ride position, car, money and mixtape progress are session-only. In a browser, saves live in local storage for that site and browser profile. The local server and GitHub Pages have separate saves. Downloading the ROM doesn't include save data.
 
@@ -107,8 +128,9 @@ just serve           # Serve at http://127.0.0.1:8160/ without opening a browser
 just check           # Check cartridge, roads, controller, collisions, saves and garage
 just streets         # Replay exits, thefts, traffic and pedestrian collisions
 just combat          # Test shot direction, collisions, return fire and forced exits
+just missions        # Check boarding, drop-offs, escape, evidence and street equipment
 just campaign        # Play all 25 objectives using controller inputs
-just challenges      # Play the three side jobs and verify best scores
+just challenges      # Play the six side jobs and verify best scores
 just test            # Run all of the cartridge checks above
 just tour            # Visit every mixtape and garage with controller input
 just package         # Zip the complete project and the static website

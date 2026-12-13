@@ -244,13 +244,20 @@ done:
     sta sy
     lda pulse
     beq exhaust
+    dec
     lsr
     lsr
     asl
+    bne :+
+    lda #SMALL {46} | COLOR {7}
+    jsr small
+    bra sparks
+:
     tay
     lda wave,y
     jsr large
     ; Expanding sparks track the approximate damage radius.
+sparks:
     lda #17
     sec
     sbc pulse
@@ -342,7 +349,7 @@ done:
     rts
 wave:
     .word LARGE {19} | COLOR {7}, LARGE {19} | COLOR {7}
-    .word LARGE {18} | COLOR {7}, LARGE {17} | COLOR {7}
+    .word LARGE {18} | COLOR {7}, LARGE {18} | COLOR {7}
 fireY:
     .word $ffee,$fff0,$fff3,$fff9
 fireX:

@@ -4,6 +4,7 @@ from math import cos, sin, tau
 from random import Random
 
 import combat
+import scenes
 from pixels import OUT, Image, ImageDraw, bgr15, blocks, words
 
 # Transparent, outline, shadow, body low/mid/high/highlight, glass, tyres,
@@ -300,11 +301,15 @@ def build():
         sheet.paste(im, (32 * (i % 4), 32 * (i // 4)))
 
     angles = bytearray()
+    doors = {side: bytearray() for side in (-1, 1)}
     for k in range(5):
         car_image = car(k)
+        opened = {side: scenes.open_car(car_image, side) for side in doors}
         for n in range(16):
             sprite = car_image.rotate(-22.5 * n, resample=Image.Resampling.NEAREST)
             angles.extend(blocks(sprite))
+            for side, image in opened.items():
+                doors[side].extend(blocks(image.rotate(-22.5 * n, resample=Image.Resampling.NEAREST)))
             if n in (0, 4):
                 place(1 + k * 2 + n // 4, sprite)
     wreck = car(0).point([0, 1, 1, 2, 2, 3, 4, 1, 1, 5, 3, 7, 8, 1, 1, 1] + [0] * 240)
@@ -312,7 +317,8 @@ def build():
     for n in range(4):
         place(12 + n, explosion(n))
     place(16, marker())
-    for n in range(3):
+    place(17, scenes.entrance())
+    for n in (1, 2):
         im = Image.new("L", (32, 32))
         d = ImageDraw.Draw(im)
         size = 7 + n * 4
@@ -336,6 +342,8 @@ def build():
         sheet.paste(im, (i % 8 * 16, 160 + i // 8 * 16))
     (OUT / "objects.chr").write_bytes(blocks(sheet))
     (OUT / "turns.chr").write_bytes(angles)
+    (OUT / "left.chr").write_bytes(doors[-1])
+    (OUT / "right.chr").write_bytes(doors[1])
     (OUT / "objects.pal").write_bytes(words(bgr15(c) for p in PALS for c in p.split()))
     sheet.point(lambda x: x * 17).resize((512, 1024), Image.Resampling.NEAREST).save(
         OUT / "sprites.png"

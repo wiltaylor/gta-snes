@@ -1,9 +1,11 @@
 // LakeSnes runs the cartridge in persistent linear memory. The browser reads
 // the frame, stereo samples, battery save and three title-menu words.
 const BATTERY_SIZE = 8192;
+const BOOT_FRAMES = 48;
 const SAVE_KEY = 'hotwire-bay.sram.v1';
 const STORY_SIZE = 80;
-const SAVE_SIZE = STORY_SIZE + 3 * 4; // Side job records and their complements.
+const OLD_SAVE_SIZE = STORY_SIZE + 3 * 4;
+const SAVE_SIZE = STORY_SIZE + 6 * 4; // Side job records and their complements.
 
 async function getBytes(url) {
   const response = await fetch(new URL(url, import.meta.url));
@@ -39,7 +41,7 @@ export class Console {
       const record = localStorage.getItem(SAVE_KEY);
       if (record) {
         const bytes = atob(record);
-        if (bytes.length === SAVE_SIZE || bytes.length === STORY_SIZE) {
+        if ([STORY_SIZE, OLD_SAVE_SIZE, SAVE_SIZE].includes(bytes.length)) {
           this.battery.set(Uint8Array.from(bytes, (char) => char.charCodeAt(0)));
         }
       }
@@ -69,7 +71,7 @@ export class Console {
 
   warmup() {
     // Power-on includes an IPL transfer of the SPC program and samples.
-    for (let n = 0; n < 32; ++n) this.hw.frame(0);
+    for (let n = 0; n < BOOT_FRAMES; ++n) this.hw.frame(0);
     this.draw();
   }
 
@@ -105,7 +107,7 @@ export class Console {
       new Uint8Array(check.memory.buffer, check.rom(), image.length).set(image);
       if (!check.load()) return null;
       new Uint8Array(check.memory.buffer, check.sram(), BATTERY_SIZE).set(data);
-      for (let i = 0; i < 40; i++) check.frame(0);
+      for (let i = 0; i < BOOT_FRAMES; i++) check.frame(0);
       if (new DataView(check.memory.buffer).getUint16(check.wram() + 10, true) !== 1) return null;
       record.set(data.subarray(0, STORY_SIZE));
     }
@@ -142,7 +144,9 @@ export class Console {
     // record before a player has ever started Story.
     if (
       this.writable &&
-      this.battery.some((v, i) => v !== this.lastSave[i] && (this.battery[0] === 0x42 || i >= STORY_SIZE))
+      this.battery.some(
+        (v, i) => v !== this.lastSave[i] && (this.battery[0] === 0x42 || i >= STORY_SIZE)
+      )
     )
       this.persist();
     return this.samples;

@@ -68,6 +68,9 @@ def link():
         "light.bin": 0x090000,
         "ending.chr": 0x0A0000,
         "ending.pal": 0x0AE000,
+        "scenes.chr": 0x0B0000,
+        "left.chr": 0x0C0000,
+        "right.chr": 0x0D0000,
         "routes.bin": 0x100000,
         "world.map": 0x200000,
     }

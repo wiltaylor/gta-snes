@@ -9,11 +9,20 @@
 selected:
     sta routeGoal
     jeq done
+    ldx job
+    beq crossing
+    lda focusX
+    sta goalX
+    lda focusY
+    sta goalY
+    bra measure
+crossing:
     jsr unpackNode
     lda nodeX
     sta goalX
     lda nodeY
     sta goalY
+measure:
     lda goalX
     ldy goalY
     jsr distance
@@ -24,6 +33,17 @@ selected:
     lsr
     lsr
     sta navRange
+    ; Leave the view clear once the tag and actor fit between the HUD
+    ; panels, even if a moving target has crossed a node boundary.
+    lda job
+    beq routeToNode
+    lda distX
+    cmp #104
+    bcs routeToNode
+    lda distY
+    cmp #68
+    jcc done
+routeToNode:
     lda nearNode
     cmp routeGoal
     bne far
@@ -41,6 +61,9 @@ selected:
     jsr notify
     rts
 marker:
+    lda job
+    jne bearing
+ring:
     lda goalX
     sec
     sbc camX

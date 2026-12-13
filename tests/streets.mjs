@@ -6,7 +6,7 @@ import { powerOn } from './console.mjs';
 function freeRide() {
   const game = powerOn();
   const { play, read } = game;
-  play(44);
+  game.boot();
   play(2, 'left');
   play(10);
   play(2, 'start');

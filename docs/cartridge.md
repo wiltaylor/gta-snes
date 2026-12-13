@@ -23,6 +23,8 @@
 | `080000–08FFFF` | SPC700 program, BRR samples, DSP settings and music |
 | `090000–097FFF` | 128 day, dusk, night and dawn palettes |
 | `0A0000–0AE1FF` | Mode 3 ending illustration and palette |
+| `0B0000–0BFFFF` | Signs, rider poses and interactive objects, with alternate sign placement near the top of the screen |
+| `0C0000–0DFFFF` | Left and right passenger doors open on five models at sixteen headings |
 | `100000–1FFFFF` | First turn for each source and destination node pair |
 | `200000–3FFFFF` | 1,024 × 1,024 map of two-byte SNES tile words |
 
@@ -36,6 +38,18 @@ After loading the title, the CPU runs the main loop from the FastROM mirror in b
 
 [art/audio.py](../art/audio.py) generates the sound driver, samples and patterns. [audio.s](../src/audio.s) boots the SPC700 through the IPL, sends DSP changes over the CPU/APU ports and sequences the title track, Low Tide FM and Night Shift. There are separate voices for the engine, sirens and short effects.
 
+## Story and side jobs
+
+[art/story.py](../art/story.py) compiles the eight radio calls, checkpoint messages and objective tables. The first 25 entries keep the original save indices. Timed Free Ride jobs use further entries under a separate counter and share one countdown across their objectives.
+
+[missions.s](../src/missions.s) runs the encounter after the player, traffic and patrols have moved. A passenger waits for ten stationary ticks within range, walks to a usable door and climbs in. Pulling away cancels the approach. Leaving the vehicle during a ride moves the navigation target back to the passenger. At the destination, the passenger must get out and reach the building before the objective completes.
+
+Pursuits start within sight. A runner or van follows the street graph to a scripted exit. The map tracks its nearest junction while the on-screen tag follows its exact position. A stolen van uses the regular vehicle selection code. The game reserves a parked slot for it so getting out of the player's own car cannot replace it.
+
+[art/scenes.py](../art/scenes.py) draws the two poses and sign for each encounter. The renderer reuses the 32 × 32 object slot for the Free Ride route ring. It transfers 512 bytes when the objective or sign position changes, and after using the full-screen atlas. The door animation uses the same rotation as the player's car.
+
+[tests/missions.mjs](../tests/missions.mjs) checks interrupted pickups, boarding, drop-offs, vehicle requirements, ejections, pursuit failures and retrieving evidence. [tests/campaign.mjs](../tests/campaign.mjs) and [tests/challenges.mjs](../tests/challenges.mjs) play the full campaign and all six jobs through controller input.
+
 ## Cars and pedestrians
 
 [boarding.s](../src/boarding.s) checks the space beside each door before placing the driver. It uses one selection routine for the vehicle markers, prompt and actual boarding action. Nearby traffic takes priority over the parked car, and a marked mission vehicle takes priority over both.
@@ -48,15 +62,15 @@ After loading the title, the CPU runs the main loop from the FastROM mirror in b
 
 [drive.s](../src/drive.s) updates the facing direction before [combat.s](../src/combat.s) reads it. Holding B on foot changes the heading without moving. Each new shot takes its velocity from the heading table, then moves independently in world coordinates. There are seven player slots and one for each of the five patrols. A shared bounding box lets distant cars and pedestrians skip testing individual projectiles. Terrain stops shots. Rockets also produce a short area effect at impact.
 
-[patrol.s](../src/patrol.s) keeps the officer and cruiser in the same patrol slot. A vacant cruiser can be stolen while its officer stays on foot. Each officer tracks door contact separately, and pulling away cancels the attempt. When a grab succeeds, the game reuses the normal exit code and briefly prevents reboarding. These timers, weapon selections and active shots live in work RAM. The battery save layout is unchanged.
+[patrol.s](../src/patrol.s) keeps the officer and cruiser in the same patrol slot. A vacant cruiser can be stolen while its officer stays on foot. Each officer tracks door contact separately, and pulling away cancels the attempt. When a grab succeeds, the game reuses the normal exit code and briefly prevents reboarding. These timers, weapon selections and active shots live in work RAM.
 
 [tests/combat.mjs](../tests/combat.mjs) checks all eight walking and sixteen vehicle headings, collision and cover, officer encounters and simulation speed during a sustained five-star chase. Run it with `just combat`.
 
 ## Checkpoints
 
-The cartridge declares an 8 KiB battery-backed save. The first 80 bytes contain the story magic, version, objective, location, car, travel mode, cash, stats, radio, tape flags and checksum. The next 12 bytes hold three independent score and complement pairs. The cartridge rejects an invalid record.
+The cartridge declares an 8 KiB battery-backed save. The first 80 bytes contain the story magic, version, objective, location, car, travel mode, cash, stats, radio, tape flags and checksum. A drop-off checkpoint restores its passenger aboard. The next 24 bytes hold six independent score and complement pairs. The cartridge rejects an invalid record.
 
-The browser saves those 92 bytes in `localStorage` under `hotwire-bay.sram.v1`. Physical cartridge saves and desktop emulator `.srm` files use the full 8 KiB. The ROM download contains only the cartridge image. The separate save transfer exports a full 8 KiB file. During import a second emulator instance checks the checkpoint against the cartridge's own verification routine.
+The browser saves those 104 bytes in `localStorage` under `hotwire-bay.sram.v1` and reads earlier 80-byte and 92-byte records. Physical cartridge saves and desktop emulator `.srm` files use the full 8 KiB. The ROM download contains only the cartridge image. The separate save transfer exports a full 8 KiB file. During import a second emulator instance checks the checkpoint against the cartridge's own verification routine.
 
 ## Changing the game
 

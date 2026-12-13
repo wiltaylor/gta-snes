@@ -302,7 +302,8 @@ dialog::backdrop {background:#040817c7;backdrop-filter:blur(5px)}
 dialog h2 {font-size:28px;line-height:1.2}
 dialog p {font-size:15px;margin-top:14px;color:var(--muted)}
 dialog .lead {color:var(--cream)}
-#street-guide {color:var(--mint);text-underline-offset:3px}
+#guide a {color:var(--mint);text-underline-offset:3px}
+#guide strong {color:var(--cream)}
 table {border-collapse:collapse;width:100%;font-size:15px;margin:18px 0}
 th,td {padding:7px 2px;text-align:left;border-bottom:1px solid var(--outline)}
 th {font:700 12px var(--mono);text-transform:uppercase;color:var(--mint)}

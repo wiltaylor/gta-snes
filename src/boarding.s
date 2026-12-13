@@ -5,6 +5,8 @@
     stz seeking
     rts
 use:
+    lda doorSide
+    bne done
     lda pad
     bit #X_BUTTON
     bne held
@@ -39,9 +41,8 @@ done:
     ; Preserve the marked mission car. Otherwise reuse a free slot or
     ; the one farther from the player.
     ldx #COP_END
-    lda job
-    cmp #JOB_STEAL
-    beq other
+    lda missionCar
+    bne other
     lda carMode,x
     beq park
     lda carMode+2,x
@@ -87,6 +88,19 @@ park:
     stz carDamage,x
     lda #PARKED
     sta carMode,x
+    ; Save the last parked position before moving Rook out of the car.
+    ; A passenger can then wait on the opposite side of this same car.
+    lda job
+    cmp #JOB_DROP
+    bne :+
+    lda actorPhase
+    cmp #RIDING
+    bne :+
+    lda px
+    sta actorX
+    lda py
+    sta actorY
+:
     inc walking
     lda heading
     inc
@@ -238,9 +252,8 @@ horizontal:
 rate:
     cpx #COP_END
     bne ordinary
-    ldy job
-    cpy #JOB_STEAL
-    bne ordinary
+    ldy missionCar
+    beq ordinary
     cmp #48
     bcs next
     stx chosen
@@ -272,9 +285,8 @@ next:
     cpx #COP_END
     bcc other
     bne own
-    lda job
-    cmp #JOB_STEAL
-    beq other
+    lda missionCar
+    bne other
 own:
     sec
     rts

@@ -26,6 +26,7 @@ const types = {
   wasm: 'application/wasm',
   svg: 'image/svg+xml',
   png: 'image/png',
+  mp4: 'video/mp4',
   woff2: 'font/woff2',
 };
 const server = http.createServer((req, res) => {
@@ -330,9 +331,19 @@ async function test(browser, url, touch = false) {
       await state(2);
       await key('Enter');
       await state(1);
+      assert.equal(await word('stage'), 0);
+      await page.waitForFunction(() => window.hud(26).includes('PICK UP KIT'));
+      await screenshot('pickup');
       await page.keyboard.down('ArrowUp');
-      await page.waitForFunction((key) => localStorage.getItem(key), storageKey);
+      await page.waitForFunction(() => window.word('py') < 4162);
       await page.keyboard.up('ArrowUp');
+      await page.keyboard.down('KeyZ');
+      await page.waitForFunction((key) => localStorage.getItem(key), storageKey);
+      await page.keyboard.up('KeyZ');
+      assert.equal(await word('actorPhase'), 3);
+      assert.equal(await word('stage'), 2);
+      await page.waitForFunction(() => window.hud(26).includes('TAKE KIT TO LOW TIDE FM'));
+      await screenshot('passenger');
       const save = await page.evaluate((key) => localStorage.getItem(key), storageKey);
       assert.equal(Buffer.from(save, 'base64')[4], 2);
       const savedX = await word('checkpointX');
@@ -344,6 +355,11 @@ async function test(browser, url, touch = false) {
       await state(1);
       await page.locator('#help').click();
       await page.locator('#guide').waitFor();
+      const clipUrl = await page.locator('#first-fare').evaluate((el) => el.href);
+      const clip = await page.request.get(clipUrl);
+      assert.equal(clip.status(), 200);
+      assert.match(clip.headers()['content-type'], /video\/mp4/);
+      assert.deepEqual(await clip.body(), fs.readFileSync('web/assets/first-fare.mp4'));
       const mapUrl = await page.locator('#street-guide').evaluate((el) => el.href);
       const map = await page.request.get(mapUrl);
       assert.equal(map.status(), 200);
@@ -359,7 +375,7 @@ async function test(browser, url, touch = false) {
       assert.equal(batteryFile.suggestedFilename(), 'hotwire-bay.srm');
       const batteryBytes = fs.readFileSync(await batteryFile.path());
       assert.equal(batteryBytes.length, 8192);
-      assert.deepEqual(batteryBytes.subarray(0, 92), Buffer.from(save, 'base64'));
+      assert.deepEqual(batteryBytes.subarray(0, 104), Buffer.from(save, 'base64'));
       const upload = async (bytes) =>
         page.locator('#save-file').setInputFiles({
           name: 'test.srm',
@@ -430,6 +446,22 @@ async function test(browser, url, touch = false) {
       await key('Enter');
       await state(2);
       assert.equal(await word('stage'), 2);
+      // Previous releases wrote just the checkpoint or the checkpoint plus
+      // three side jobs. Both must still resume the ride with Kit on board.
+      for (const size of [80, 92]) {
+        const old = batteryBytes.subarray(0, size).toString('base64');
+        await page.evaluate(([key, record]) => localStorage.setItem(key, record), [storageKey, old]);
+        await page.reload();
+        await loaded();
+        assert.equal(await word('saved'), 1);
+        await key('Enter');
+        await state(2);
+        await key('Enter');
+        await state(1);
+        assert.equal(await word('actorPhase'), 3);
+        assert.equal(await word('stage'), 2);
+      }
+      console.log('Kit boarded and both older browser save formats resumed the ride.');
       if (process.env.MESEN_SAVE) {
         const native = fs.readFileSync(process.env.MESEN_SAVE);
         await page.locator('#help').click();

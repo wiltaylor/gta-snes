@@ -239,6 +239,22 @@ first:
     cmp #$01c0
     bcc slow
     inc smashed
+    ; Two hard impacts will also stop a marked getaway van.
+    cpx #COP_END
+    bne :+
+    lda job
+    cmp #JOB_CHASE
+    bne :+
+    ; A short stall gives the driver time to get out and steal the van.
+    lda #80
+    sta carStun,x
+    lda carDamage,x
+    clc
+    adc #6
+    sta carDamage,x
+    cmp #12
+    jcs wreckCar
+:
     lda #24
     jsr offence
 slow:

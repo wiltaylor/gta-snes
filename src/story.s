@@ -186,9 +186,14 @@ clearBSS:
     sta radio
     lda menu
     cmp saved
-    beq chosenMode
+    beq fresh
     bcc resume
     inc freeRide
+    bra chosenMode
+fresh:
+    ; Kit is in view on the first pavement. The player still has to pull up.
+    lda #16*256+99
+    sta checkpointY
     bra chosenMode
 resume:
     jsr restore
@@ -255,6 +260,7 @@ resetDrive:
     jsr jobStart
 :
     jsr location
+    jsr clearScene
     jsr clearStreets
     jsr seedTraffic
     lda challenge
@@ -316,6 +322,17 @@ done:
 
 .proc setupTask
     ldx stage
+    lda taskSeconds,x
+    sta seconds
+    lda #60
+    sta ticks
+    jmp startTask
+.endproc
+
+; X = objective index. A Free Ride job can use the same scenes under a
+; shared clock without touching the campaign's stage, save or checkpoints.
+.proc startTask
+    stx sceneTask
     lda chapterTable,x
     sta chapter
     lda taskTypes,x
@@ -324,10 +341,6 @@ done:
     sta goal
     lda taskParams,x
     sta stepCount
-    lda taskSeconds,x
-    sta seconds
-    lda #60
-    sta ticks
     stz stopped
     stz flight
     stz pin
@@ -341,35 +354,7 @@ noAlarm:
     ; Scripted jammer and lock objectives use the pulse.
     stz weapon
 :
-    lda job
-    cmp #JOB_BOARD
-    bne targetCar
-    lda walking
-    bne done
-    jmp restoreWalk
-targetCar:
-    cmp #JOB_STEAL
-    bne done
-    lda goal
-    jsr unpackNode
-    lda nodeX
-    sta carX+COP_END
-    lda nodeY
-    sta carY+COP_END
-    lda stepCount
-    sta carKind+COP_END
-    cmp #3
-    bne yellow
-    lda #4
-yellow:
-    sta carColor+COP_END
-    lda #PARKED
-    sta carMode+COP_END
-    stz carDamage+COP_END
-    stz carStun+COP_END
-    stz carDir+COP_END
-done:
-    rts
+    jmp setupScene
 .endproc
 
 ; Advance exactly one task per tick, even where two objectives coincide.
@@ -438,7 +423,7 @@ wait:
     rts
 smash:
     cmp #JOB_SMASH
-    bne steal
+    bne encounter
     lda stepCount
     sec
     sbc smashed
@@ -446,64 +431,13 @@ smash:
     jeq complete
     sta stepCount
     rts
-steal:
-    cmp #JOB_STEAL
-    bne board
-    lda walking
-    bne done
-    lda vehicle
-    cmp stepCount
+encounter:
+    lda sceneResult
+    beq done
+    cmp #1
     beq complete
-    rts
-board:
-    cmp #JOB_BOARD
-    bne place
-    lda walking
-    beq complete
-    rts
-place:
-    lda goal
-    jsr unpackNode
-    lda nodeX
-    ldy nodeY
-    jsr distance
-    lda distX
-    cmp #33
-    bcs resetStop
-    lda distY
-    cmp #33
-    bcs resetStop
-    lda job
-    cmp #JOB_FOOT
-    bne disable
-    lda walking
-    bne complete
-    rts
-disable:
-    cmp #JOB_DISABLE
-    bne park
-    lda pulse
-    cmp #8
-    bcs complete
-    rts
-park:
-    cmp #JOB_PARK
-    bne complete
-    lda walking
-    bne resetStop
-    lda vehicle
-    cmp stepCount
-    bne resetStop
-    lda speed
-    cmp #$40
-    bcs resetStop
-    inc stopped
-    lda stopped
-    cmp #30
-    bcs complete
-    rts
-resetStop:
-    stz stopped
+    sta failCause
+    jmp fail
 done:
     rts
 complete:
@@ -524,11 +458,27 @@ complete:
     sta chapter
     jmp openEnding
 next:
+    ; A new call starts a fresh scene. Its own alarm is applied by setupTask.
+    ldx stage
+    lda chapterTable,x
+    cmp prevChapter
+    beq :+
+    stz heat
+    stz wanted
+    stz cool
+    stz policeNear
+:
     jsr setupTask
     jsr persist
     lda chapter
     cmp prevChapter
     bne newCall
+    lda job
+    cmp #JOB_DROP
+    bne :+
+    lda #FX_CHIME
+    sta sound
+:
     lda #MSG_SAVED
     jmp notify
 newCall:

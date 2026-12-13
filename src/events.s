@@ -37,6 +37,8 @@ FX_SMG        = 10
 FX_RIFLE      = 11
 FX_ROCKET     = 12
 FX_RETURN     = 13
+FX_LATCH      = 14
+FX_CHIME      = 15
 
 .a16
 notify:

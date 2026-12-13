@@ -5,6 +5,7 @@
 .include "boarding.s"
 .include "combat.s"
 .include "patrol.s"
+.include "missions.s"
 .include "video.s"
 .include "draw.s"
 .include "drive.s"
@@ -50,6 +51,7 @@ gameFrame:
     jsr combatTick
     jsr traffic
     jsr patrolTick
+    jsr missionTick
     jsr stream
     jsr render
     jmp storyTick
@@ -57,6 +59,7 @@ gameFrame:
 render:
     jsr clearObjects
     jsr drawPlayer
+    jsr drawMission
     jsr drawCombat
     jsr drawOfficers
     jsr drawEffects

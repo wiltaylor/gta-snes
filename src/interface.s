@@ -70,6 +70,67 @@ meter:
     bne @draw
     rts
 
+; Keep the atlas, pause screen and dashboard in sync through the second
+; half of a pursuit or a return trip for a passenger.
+.proc currentTask
+    lda job
+    cmp #JOB_HIT
+    bne normal
+    lda actorPhase
+    cmp #2
+    bne normal
+    lda stepCount
+    beq normal
+    lda #tape
+    rts
+normal:
+    jsr displayedStage
+    chooseText taskLabels,keyTasks
+    rts
+.pushseg
+.segment "RODATA"
+tape: .asciiz "GET CAL'S TAPE ON FOOT"
+.popseg
+.endproc
+
+.proc currentHint
+    lda job
+    cmp #JOB_PARK
+    bne checkVan
+    ldx challenge
+    beq usual
+    ldx #CUE_UNLOAD
+    bra hint
+checkVan:
+    cmp #JOB_CHASE
+    bne usual
+    lda stepCount
+    beq usual
+    ldx #CUE_LIFT
+hint:
+    chooseText cues,keyCues
+    rts
+usual:
+    jsr displayedStage
+    lda taskTypes,x
+    tax
+    cpx #JOB_HIT
+    bne normal
+    lda actorPhase
+    cmp #2
+    bne normal
+    ldx #CUE_GET
+    lda walking
+    bne :+
+    ldx #CUE_TAPE
+:
+    chooseText cues,keyCues
+    rts
+normal:
+    chooseText hints,keyHelp
+    rts
+.endproc
+
 .proc dashboard
     ; Clear only transient lines. The top instruments are overwritten below.
     ldx #58
@@ -160,6 +221,50 @@ free:
     put 1,24,"PULLED OUT! MOVE!",RED
     jmp info
 normal:
+    lda job
+    beq ordinary
+    ldx sceneCue
+    beq ordinary
+    ; Keep the boarding prompt beside a car, unless the player is
+    ; already close enough to work on an object or collect evidence.
+    lda walking
+    beq say
+    cpx #CUE_USE
+    beq say
+    cpx #CUE_FIX
+    beq say
+    cpx #CUE_GET
+    beq say
+    lda chosen
+    cmp #CAR_END
+    bcc ordinary
+say:
+    chooseText cues,keyCues
+    ldx #GOLD
+    ldy #64*24+2
+    jsr print
+    lda workMeter
+    bne progress
+    lda actorHP
+    jeq info
+    ; Runners have six hit points and getaway vans have twelve.
+    asl
+    asl
+    asl
+    ldx job
+    cpx #JOB_CHASE
+    beq :+
+    asl
+:
+    ldx #RED
+    bra gauge
+progress:
+    ldx #MINT
+gauge:
+    ldy #64*24+50
+    jsr meter
+    jmp mission
+ordinary:
     lda walking
     jeq driving
     ldx chosen
@@ -236,11 +341,14 @@ speedo:
     decimal t5,3,23,24,CREAM
     put 26,24," KM/H",DIM
 mission:
-    lda freeRide
-    bne sandbox
-    ldx stage
-    chooseText taskLabels,keyTasks
+    lda job
+    jeq sandbox
+    jsr currentTask
     ldx #MINT
+    ldy actorHP
+    beq :+
+    ldx #RED
+:
     ldy #64*26+2
     jsr print
     lda job
@@ -425,8 +533,12 @@ faceCol:
     ldx #MINT
     ldy #64*9+36
     jsr print
+    ldx stage
+    lda recaps,x
+    bne call
     ldx chapter
     lda dialogs,x
+call:
     sta strPtr
     lda #64*12+6
     sta target
@@ -443,8 +555,20 @@ lines:
     lda (strPtr)
     and #255
     bne lines
+    ldx stage
+    lda recaps,x
+    beq briefing
+    put 3,16,"CURRENT JOB",DIM
+    jsr currentTask
+    ldx #MINT
+    ldy #64*18+6
+    jsr print
+    jsr currentHint
+    bra tip
+briefing:
     ldx chapter
     chooseText tips,keyTips
+tip:
     ldx #SKY
     ldy #64*20+6
     jsr print
@@ -485,6 +609,8 @@ lines:
     ldx #GOLD
     ldy #64*3+26
     jsr print
+    lda job
+    bne task
     jsr readBest
     put 3,6,"PERSONAL BEST",DIM
     decimal best,3,20,6,GOLD
@@ -493,7 +619,7 @@ lines:
 explore:
     put 13,3,"FREE RIDE",GOLD
     put 3,6,"EXPLORE HOTWIRE BAY",CREAM
-    put 3,8,"SET A PIN ON THE CITY MAP",SKY
+    put 3,8,"TRY A JOB FOR A CASH BONUS",SKY
     bra stats
 story:
     ldx chapter
@@ -501,13 +627,12 @@ story:
     ldy #64*3+22
     ldx #GOLD
     jsr print
-    ldx stage
-    chooseText taskLabels,keyTasks
+task:
+    jsr currentTask
     ldy #64*6+6
     ldx #CREAM
     jsr print
-    ldx job
-    chooseText hints,keyHelp
+    jsr currentHint
     ldy #64*8+6
     ldx #SKY
     jsr print
@@ -596,6 +721,12 @@ done:
     jsr panel
     put 3,4,"LOW TIDE FM",DIM
     lda failCause
+    cmp #3
+    bne :+
+    put 3,8,"TARGET ESCAPED",RED
+    put 3,10,"THEY SLIPPED PAST US.",CREAM
+    bra fail
+:
     cmp #2
     beq late
     lda wanted
@@ -668,6 +799,7 @@ won:
     bit #CONFIRM
     beq wait
     inc freeRide
+    jsr clearScene
     stz seconds
     stz job
     stz goal

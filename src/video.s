@@ -26,6 +26,9 @@ loadWorld:
     vram HUD_CHR, $5000, HUD_CHR_SIZE
     vram PORTRAITS_CHR, $5800, PORTRAITS_CHR_SIZE
     vram OBJECTS_CHR, $6000, OBJECTS_CHR_SIZE
+    ldx #$ffff
+    stx scenePage
+    stz sceneUpload
     a16
     jsr centerCamera
     lda leftTile
@@ -309,6 +312,12 @@ gameUpload:
     bra @sprite
 @driving:
     lda #.bankbyte(TURNS_CHR)
+    ldx doorSide
+    beq @sprite
+    lda #.bankbyte(RIGHT_CHR)
+    cpx #1
+    beq @sprite
+    lda #.bankbyte(LEFT_CHR)
 @sprite:
     sta $4304
     ldx carAddr
@@ -321,6 +330,24 @@ gameUpload:
         stx $4305
         sta $420b
     .endrepeat
+    ; The encounter replaces the 32x32 ring. Only transfer when the
+    ; objective or sign orientation changes, or after viewing the map.
+    lda sceneUpload
+    beq @lighting
+    stz sceneUpload
+    lda #.bankbyte(SCENES_CHR)
+    sta $4304
+    ldx scenePage
+    stx $4302
+    lda #1
+    .repeat 4,I
+        ldx #($7000+I*$100)
+        stx $2116
+        ldx #128
+        stx $4305
+        sta $420b
+    .endrepeat
+@lighting:
     jsr daylight
     jsr blink
     stz dirtyRow

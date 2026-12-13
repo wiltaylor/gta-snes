@@ -30,6 +30,7 @@ check: build
     node tests/streets.mjs
     node tests/combat.mjs
     node tests/garage.mjs
+    node tests/missions.mjs
 
 # Check boarding, traffic, impact reactions and patrol response.
 streets: build
@@ -43,7 +44,11 @@ combat: build
 campaign: build
     node tests/campaign.mjs
 
-# Drive the three Free Ride side jobs and check their score records.
+# Check passenger interactions, pursuits and interrupted objectives.
+missions: build
+    node tests/missions.mjs
+
+# Drive the six Free Ride side jobs and check their score records.
 challenges: build
     node tests/challenges.mjs
 

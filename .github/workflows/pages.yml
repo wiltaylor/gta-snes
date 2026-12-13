@@ -31,6 +31,7 @@ jobs:
           node tests/streets.mjs
           node tests/combat.mjs
           node tests/garage.mjs
+          node tests/missions.mjs
           node tests/campaign.mjs
           node tests/challenges.mjs
       - name: Package static site

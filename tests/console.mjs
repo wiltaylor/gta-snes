@@ -51,6 +51,12 @@ export function powerOn() {
     for (let i = 0; i < count; ++i) audio = hw.frame(pad);
     return new Int16Array(hw.memory.buffer, audio, 1600);
   }
+  // The SPC sample bank determines how many frames power-on takes.
+  // Start precise traffic replays on the same title tick across builds.
+  function boot() {
+    for (let i = 0; i < 120 && read('frame') < 11; i++) play(1);
+    if (read('frame') !== 11 || read('state') !== 0) throw Error('Expected a fresh title screen');
+  }
   function snap(name) {
     const pixels = Buffer.from(hw.memory.buffer, hw.video(), 256 * 224 * 4);
     execFileSync(
@@ -63,7 +69,7 @@ export function powerOn() {
       { input: pixels }
     );
   }
-  return { read, set, hw, play, snap, battery, ram };
+  return { read, set, hw, play, boot, snap, battery, ram };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

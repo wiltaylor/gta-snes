@@ -127,6 +127,13 @@ def soundbank():
             lambda t: (0.5 * noise() + 0.6 * sin(tau * (96 * t + 920 * t * t))) * exp(-12 * t),
         ),
         drum(1200, lambda t: (0.44 * noise() + 0.45 * sin(tau * 659 * t)) * exp(-37 * t)),
+        # Passenger door latch, then a two-note cab chime.
+        drum(1728, lambda t: (0.55 * noise() + 0.55 * sin(tau * 78 * t)) * exp(-39 * t)),
+        drum(
+            3520,
+            lambda t: 0.48 * sin(tau * 698 * t) * exp(-27 * t)
+            + (0.55 * sin(tau * 1046 * (t - 0.046)) * exp(-28 * (t - 0.046)) if t > 0.046 else 0),
+        ),
     ]
     data = bytearray(DRIVER.ljust(512, b"\0"))
     for i, sample in enumerate(patches):
